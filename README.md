@@ -26,18 +26,17 @@
 
 ### 5. Software Requirements Specification (SRS)
 
-**5.1 Definitions, Abbreviations**
-
-Here, you will define any special terms, acronyms, or abbreviations you plan to use for hardware
-
 **5.2 Functionality**
 
 | ID     | Description                                                                                                                                                                                                              |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| SRS-01 | The IMU 3-axis acceleration will be measured with 16-bit depth every 100 milliseconds +/-10 milliseconds                                                                                                                 |
-| SRS-02 | The distance sensor shall operate and report values at least every .5 seconds.                                                                                                                                           |
-| SRS-03 | Upon non-nominal distance detected (i.e., the trap mechanism has changed at least 10 cm from the nominal range), the system shall be able to detect the change and alert the user in a timely manner (within 5 seconds). |
-| SRS-04 | Upon a request from the user, the system shall get an image from the internal camera and upload the image to the user system within 10s.                                                                                 |
+| SRS-01 | The system shall measure the force applied to each of the four instrumented fingers through the corresponding force sensors at least every 100 milliseconds.                                                                                                                 |
+| SRS-02 | The system shall detect whether each of the four instrumented fingers has made contact with the football based on the measured data.                                                                                                                                           |
+| SRS-03 | Upon detecting finger contact, the system shall illuminate the corresponding RGB LED within 100 milliseconds. |
+| SRS-04 | The system shall measure the orientation of each hand using an IMU at least every 100 milliseconds.                                                                                |
+| SRS-05 | Upon detecting a catch, the system shall record which of the four instrumented fingers made contact with the ball and the corresponding measured force.                                                                                |
+| SRS-06 | Upon detecting a catch, the system shall display the recorded finger contact and force information on the wrist mounted display within 500 milliseconds.                                                                               |
+| SRS-07 | The system shall identify a catch event using the combined measurements from the four finger sensors.                                                                               |
 
 ### 6. Hardware Requirements Specification (HRS)
 
