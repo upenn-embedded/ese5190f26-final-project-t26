@@ -21,12 +21,11 @@
 ### 2. Motivation
 
 ### 3. System Block Diagram
+![System Block Diagram](ESE5190_System_Block_Diagram.png)
 
 ### 4. Design Sketches
 
 ### 5. Software Requirements Specification (SRS)
-
-**5.2 Functionality**
 
 | ID     | Description                                                                                                                                                                                                              |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
