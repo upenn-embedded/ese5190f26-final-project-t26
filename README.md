@@ -48,7 +48,7 @@ Our project focuses specifically on the hand mechanics involved in catching, rat
 
 **6.1 Definitions, Abbreviations**
 
-Here, you will define any special terms, acronyms, or abbreviations you plan to use for hardware
+FSR - Force Sensitive Resistors
 
 **6.2 Functionality**
 
