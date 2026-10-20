@@ -49,15 +49,16 @@ Our project focuses specifically on the hand mechanics involved in catching, rat
 **6.1 Definitions, Abbreviations**
 
 FSR - Force Sensitive Resistors
+OLED - Organic Light-Emitting Diode
 
 **6.2 Functionality**
 
 | ID     | Description                                                                                                                        |
 | ------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| HRS-01 | The system shall transmit data wirelessly to a console device (laptop, tablet, or base station). |
-| HRS-02 | The system shall include at least two different types of sensors (i.e. force, bend, or motion).                                                           |
+| HRS-01 | The system shall include LEDs and an OLED display to provide visual feedback to the user. |
+| HRS-02 | The system shall include force-sensitive resistors (FSRs) positioned on four fingers and the palm to detect contact between the football and the glove.                                                           |
 | HRS-03 | The system shall include a microcontroller that acquires and processes sensor data on the glove.      |
-| HRS-04 | The system shall operate for at least TBD hours on a single full charge.                       |
+| HRS-04 | The sensors, wiring, and wrist-mounted electronics shall be securely attached while allowing the wearer to open and close their hand and perform a catching motion. charge.                       |
 
 ### 7. Bill of Materials (BOM)
 The glove will use an AVR128DB48 Curiosity Nano as the main microcontroller to acquire and process sensor data and control the system outputs. This board was chosen over the ATmega328PB as it has more pins. Four force sensitive resistors (FSR) will measure force at the thumb, index, middle, and ring fingers, while an additional FSR will measure force at the palm. Four flex sensors will measure finger bending, and an IMU will provide hand orientation measurements.
