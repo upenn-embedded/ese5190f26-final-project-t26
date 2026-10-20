@@ -60,7 +60,11 @@ Here, you will define any special terms, acronyms, or abbreviations you plan to 
 | HRS-04 | The system shall operate for at least TBD hours on a single full charge.                       |
 
 ### 7. Bill of Materials (BOM)
+The glove will use an AVR128DB48 Curiosity Nano as the main microcontroller to acquire and process sensor data and control the system outputs. This board was chosen over the ATmega328PB as it has more pins. Four force sensitive resistors (FSR) will measure force at the thumb, index, middle, and ring fingers, while an additional FSR will measure force at the palm. Four flex sensors will measure finger bending, and an IMU will provide hand orientation measurements.
 
+For user feedback, four flat RGB LEDs will provide individual visual feedback for each instrumented finger. A wrist mounted 1.3 inch OLED display will show catch information. The system will be powered by a USB power bank. All these components combined satisfy our hardware and software requirements.
+
+[Link to BOM](https://docs.google.com/spreadsheets/d/1_B6uWRneqBXu7FqnM_QbYX6_AaVamgAWyCMd1XTN4fg/edit?usp=sharing)
 
 ### 8. Final Demo Goals
 For the final demonstration, the smart football receiver glove will be worn by one team member, with the glove on one hand and the microcontroller and supporting electronics secured near the wrist. Another team member will throw a football to the person wearing the glove so that we can demonstrate how the flex and pressure sensors respond during actual catching attempts. We will perform multiple trials, including successful catches and drops, as well as throws at different speeds. The sensor data will be processed by the microcontroller, and the LEDs and OLED display will provide feedback from each attempt.
