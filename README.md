@@ -1,6 +1,6 @@
 # Final Project
 
-**Team Number:**
+**Team Number: 26**
 
 **Team Name:**
 
@@ -10,7 +10,7 @@
 | Aliya Rose       | rose7@engineering.upenn.edu       |
 | Ryan Jermany     | rjermany@engineering.upenn.edu    |
 
-**GitHub Repository URL:**
+**GitHub Repository URL: https://github.com/upenn-embedded/ese5190f26-final-project-t26.git**
 
 **GitHub Pages Website URL:** [for final submission]*
 
@@ -18,7 +18,14 @@
 
 ### 1. Abstract
 
+Our final project is a smart football receiver glove designed to collect data about a player’s hand movement and ball contact during a catch. The glove will use flex sensors to measure finger movement and pressure sensors placed along the fingers and palm to determine where the football makes contact with the hand. The sensor data will be processed by a microcontroller mounted near the wrist, with feedback provided through LEDs and an OLED display. 
+
+
 ### 2. Motivation
+
+Catching a football involves several factors, including hand-eye coordination, positioning, timing, and hand movement. Some football players are able to consistently make difficult catches, even while being defended in double or triple coverage, while other players may drop passes that make direct contact with their hands. While exceptional catching ability is often attributed to a player simply being a naturally gifted athlete, we are interested in seeing whether measurable differences in how players use their hands during a catch can provide more insight.
+Our project focuses specifically on the hand mechanics involved in catching, rather than attempting to measure every factor that contributes to a successful catch. By measuring finger flex and pressure at different locations on the hand, we want to examine how the fingers close around the football, where the ball contacts the hand, and how these measurements differ between completed catches and drops. The intended purpose is to provide measurable feedback that could help players better understand their catching technique instead of relying only on visual observation. This project is interesting because it combines embedded systems and wearable technology with sports performance, allowing sensor data to provide athletes with more detailed feedback about their catching technique.
+
 
 ### 3. System Block Diagram
 ![System Block Diagram](ESE5190_System_Block_Diagram.png)
@@ -56,6 +63,8 @@ Here, you will define any special terms, acronyms, or abbreviations you plan to 
 
 
 ### 8. Final Demo Goals
+For the final demonstration, the smart football receiver glove will be worn by one team member, with the glove on one hand and the microcontroller and supporting electronics secured near the wrist. Another team member will throw a football to the person wearing the glove so that we can demonstrate how the flex and pressure sensors respond during actual catching attempts. We will perform multiple trials, including successful catches and drops, as well as throws at different speeds. The sensor data will be processed by the microcontroller, and the LEDs and OLED display will provide feedback from each attempt.
+The main physical constraint for the demonstration will be space. We do not need enough room for long-distance passes, but we will need enough separation between the thrower and receiver to safely throw the football harder or softer and create different catching conditions. The sensors, wiring, and wrist-mounted electronics will also need to be securely attached so that they remain connected and do not interfere with the person’s ability to catch the football.
 
 
 ### 9. Sprint Planning
