@@ -78,8 +78,8 @@ The main physical constraint for the demonstration will be space. We do not need
 | ---------- | ---------------------- |
 | Sprint #0 (Oct 11 → Nov 6) | Design, Architecture, and Parts Procurement: Architecture, interfaces, and parts list finalized in time for to begin development. |
 | Sprint #1 (Nov 6 → Nov 13) | Subsystem Development: Glove subsystems work on the bench, independently. | 
-| Sprint #2 (Nov 14 → Nov 25) | Integration and Test: Subsystems combined on the glove; MVP demo working end to end. | 
-| Sprint #3 (Nov 30 → Dec 4)   | Robustness, enclosure, dashboard polish, final demo | 
+| Sprint #2 (Nov 14 → Nov 20) | Integration and Test: Subsystems combined on the glove; MVP demo working end to end. | 
+| Hardening and Final Demo (Nov 21 → Dec 4)   | Robustness, enclosure, dashboard polish, final demo | 
  
 ### Sprint 0: Design (→ Nov 6)
  
@@ -115,7 +115,7 @@ The main physical constraint for the demonstration will be space. We do not need
 | Glove mock-up integration (sensors, wiring, wrist mount) | Aliya, Demetrius | Hardware secured on the glove; readings valid while worn |
 | Iterative on-glove testing and tuning | All | MVP flow works three times in a row |
  
-### Hardening and Final Demo (Nov 30 → Dec 4)
+### Hardening and Final Demo (Nov 21 → Dec 4)
  
 | Story | Owner | Definition of Done |
 |---|---|---|
