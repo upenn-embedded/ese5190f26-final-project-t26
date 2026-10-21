@@ -31,6 +31,7 @@ Our project focuses specifically on the hand mechanics involved in catching, rat
 ![System Block Diagram](ESE5190_System_Block_Diagram.png)
 
 ### 4. Design Sketches
+![Design Sketch](design_sketch.png)
 
 ### 5. Software Requirements Specification (SRS)
 
