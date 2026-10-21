@@ -51,15 +51,19 @@ Our project focuses specifically on the hand mechanics involved in catching, rat
 
 FSR - Force Sensitive Resistors
 OLED - Organic Light-Emitting Diode
+MCU – Microcontroller Unit
+IMU – Inertial Measurement Unit
+RGB LED – Red, Green, Blue Light-Emitting Diode
 
 **6.2 Functionality**
 
 | ID     | Description                                                                                                                        |
 | ------ | ---------------------------------------------------------------------------------------------------------------------------------- |
 | HRS-01 | The system shall include LEDs and an OLED display to provide visual feedback to the user. |
-| HRS-02 | The system shall include force-sensitive resistors (FSRs) positioned on four fingers and the palm to detect contact between the football and the glove.                                                           |
+| HRS-02 | The system shall include force-sensitive resistors (FSRs) positioned on four fingers (pointer, middle, ring, thumb) and the palm to detect contact between the football and the glove.                                                           |
 | HRS-03 | The system shall include a microcontroller that acquires and processes sensor data on the glove.      |
-| HRS-04 | The sensors, wiring, and wrist-mounted electronics shall be securely attached while allowing the wearer to open and close their hand and perform a catching motion. charge.                       |
+| HRS-04 | The sensors, wiring, and wrist-mounted electronics shall be securely attached while allowing the wearer to open and close their hand and perform a catching motion.                       |
+| HRS-05 | The system shall include flex sensors positioned along four fingers (pointer, middle, ring, thumb) to measure finger bending during a catching attempt.                      |
 
 ### 7. Bill of Materials (BOM)
 The glove will use an AVR128DB48 Curiosity Nano as the main microcontroller to acquire and process sensor data and control the system outputs. This board was chosen over the ATmega328PB as it has more pins. Four force sensitive resistors (FSR) will measure force at the thumb, index, middle, and ring fingers, while an additional FSR will measure force at the palm. Four flex sensors will measure finger bending, and an IMU will provide hand orientation measurements.
