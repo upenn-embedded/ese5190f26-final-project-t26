@@ -44,6 +44,7 @@ Our project focuses specifically on the hand mechanics involved in catching, rat
 | SRS-05 | Upon detecting a catch, the system shall record which of the four instrumented fingers made contact with the ball and the corresponding measured force.                                                                                |
 | SRS-06 | Upon detecting a catch, the system shall display the recorded finger contact and force information on the wrist mounted display within 500 milliseconds.                                                                               |
 | SRS-07 | The system shall identify a catch event using the combined measurements from the four finger sensors.                                                                               |
+| SRS-08 | The system shall start or stop a training session when force is applied to only the index and thumb force sensors for 5 seconds, and display total number of catches and drops.                                                                              |
 
 ### 6. Hardware Requirements Specification (HRS)
 
