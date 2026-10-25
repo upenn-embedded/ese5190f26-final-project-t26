@@ -93,7 +93,7 @@ The main physical constraint for the demonstration will be space. We do not need
 | Story | Owner | Definition of Done |
 |---|---|---|
 | Hardware requirements, block diagram, and interface control document (pin map, data struct, packet format) | All Sign Off | Docs in the repo and agreed by the team |
-| Wireless protocol selection and power budget | Demetrius | Protocol and power parts chosen with rationale |
+| Power budget | Demetrius | Power parts chosen with rationale |
 | Sensor selection and conditioning circuit design | Aliya, Demetrius| Parts chosen; schematic sketch |
 | Console tech stack, dashboard wireframe, and metric definitions | Aliya, Ryan | Stack running; wireframe and metrics reviewed |
 | Consolidated BOM | Ryan | Submitted by the Nov 6 parts meeting |
@@ -105,7 +105,6 @@ The main physical constraint for the demonstration will be space. We do not need
 | Firmware libraries for force, flex, and IMU sensors | Aliya, Demetrius | Each sensor reads correctly over serial |
 | Sensor characterization and calibration | Aliya, Demetrius | Raw values converted to approximate units |
 | Sensor aggregation app | Aliya | All sensors sampled and timestamped at defined rates |
-| Wireless link bring-up and driver API | Demetrius | MCU sends packets to the laptop; range and throughput tested |
 | Power source on the breadboard | Demetrius, Ryan | Stable regulated supply from the battery |
 | Console receiver with simulated data and logging | Ryan | Packets parsed, displayed, and saved to CSV |
 | Live data visualization v1 | Ryan | Real-time plots of all sensor channels |
@@ -116,7 +115,7 @@ The main physical constraint for the demonstration will be space. We do not need
 |---|---|---|
 | Full breadboard integration on battery power | Aliya, Demetrius | All sensors run on one MCU, untethered |
 | MCU transmit interface | Aliya | Aggregated data packed and sent per the interface doc |
-| End-to-end data path | Demetrius | Live sensor data plotted on the console wirelessly |
+| End-to-end data path | Demetrius | Live data outputted on the wrist display |
 | Catch detection and event capture | Aliya, Demetrius | Catches detected and sent as event packets |
 | Catch metrics and catch log on the dashboard | Ryan | Metrics shown for each catch |
 | Glove mock-up integration (sensors, wiring, wrist mount) | Aliya, Demetrius | Hardware secured on the glove; readings valid while worn |
