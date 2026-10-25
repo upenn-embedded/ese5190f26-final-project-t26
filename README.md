@@ -2,7 +2,7 @@
 
 **Team Number: 26**
 
-**Team Name:**
+**Team Name: CatchIQ **
 
 | Team Member Name | Email Address                     |
 |------------------|-----------------------------------|
@@ -41,16 +41,16 @@ Our project focuses specifically on the hand mechanics involved in catching, rat
 | SRS-02 | The system shall detect whether each of the four instrumented fingers has made contact with the football based on the measured data.                                                                                                                                           |
 | SRS-03 | Upon detecting finger contact, the system shall illuminate the corresponding RGB LED within 100 milliseconds. |
 | SRS-04 | The system shall measure the orientation of the hand using an IMU at least every 100 milliseconds.                                                                                |
-| SRS-05 | Upon detecting a catch, the system shall record which of the four instrumented fingers made contact with the ball and the corresponding measured force.                                                                                |
-| SRS-06 | Upon detecting a catch, the system shall display the recorded finger contact and force information on the wrist mounted display within 500 milliseconds.                                                                               |
-| SRS-07 | The system shall identify a catch event using the combined measurements from the four finger and palm sensors.                                                                               |
+| SRS-05 | Upon detecting a catching attempt, the system shall record which of the four instrumented fingers and the palm made contact with the ball and the corresponding measured force.                                                                               |
+| SRS-06 | Upon detecting a catching attempt, the system shall display the recorded finger contact and force information on the wrist mounted display within 500 milliseconds.                                                                               |
+| SRS-07 | The system shall identify a catch or drop event using the combined measurements from the four finger and palm sensors.                                                                               |
 | SRS-08 | The system shall start or stop a training session when force is applied to only the index and thumb force sensors for 5 seconds, and display total number of catches and drops.                                                                              |
 
 ### 6. Hardware Requirements Specification (HRS)
 
 **6.1 Definitions, Abbreviations**
 
-FSR - Force Sensitive Resistors
+FSR - Force Sensitive Resistor
 OLED - Organic Light-Emitting Diode
 MCU – Microcontroller Unit
 IMU – Inertial Measurement Unit
@@ -61,10 +61,10 @@ RGB LED – Red, Green, Blue Light-Emitting Diode
 | ID     | Description                                                                                                                        |
 | ------ | ---------------------------------------------------------------------------------------------------------------------------------- |
 | HRS-01 | The system shall include LEDs and an OLED display to provide visual feedback to the user. |
-| HRS-02 | The system shall include force-sensitive resistors (FSRs) positioned on four fingers (pointer, middle, ring, thumb) and the palm to detect contact between the football and the glove.                                                           |
+| HRS-02 | The system shall include force-sensitive resistors (FSRs) positioned on four fingers (index, middle, ring, thumb) and the palm to detect contact between the football and the glove.                                                           |
 | HRS-03 | The system shall include a microcontroller that acquires and processes sensor data on the glove.      |
 | HRS-04 | The sensors, wiring, and wrist-mounted electronics shall be securely attached while allowing the wearer to open and close their hand and perform a catching motion.                       |
-| HRS-05 | The system shall include flex sensors positioned along four fingers (pointer, middle, ring, thumb) to measure finger bending during a catching attempt.                      |
+| HRS-05 | The system shall include flex sensors positioned along four fingers (index, middle, ring, thumb) to measure finger bending during a catching attempt.                      |
 | HRS-06 | The system shall include an IMU to measure hand orientation during catching attempts.                    |
 
 ### 7. Bill of Materials (BOM)
