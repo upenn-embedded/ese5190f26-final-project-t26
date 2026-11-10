@@ -11,3 +11,14 @@
 // 0x0266
 // 0x027F
 // 0x028C
+
+
+#ifndef FSR_H
+#define FSR_H
+
+#include <stdint.h>
+
+void FSR_init(void);
+uint16_t FSR_read(void);
+
+#endif
