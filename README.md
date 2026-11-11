@@ -136,9 +136,35 @@ The main physical constraint for the demonstration will be space. We do not need
 
 ### Last week's progress
 
+Tested one of our fingertip pressure sensors by having two team members apply different levels of force. We used the debugger to observe how the sensor readings changed as pressure was applied. [This allowed us to begin testing SRS-01 and SRS-02, although we still need to test all four fingertip sensors and establish a threshold for detecting contact.]
+
+[Insert picture of debugger output]
+
+Partially tested HRS-03 by confirming that our microcontroller can acquire data from one fingertip pressure sensor. 
+
+[Began working toward HRS-06, which involves using the IMU to measure hand orientation during catching attempts. ]
+
+Added code for our fingertip pressure sensors, flex sensors, and palm pressure sensor. We created separate files (fingertip.c, fingertip.h, flex.c, flex.h, palm.c, and palm.h) to organize our sensor functions.
+
 ### Current state of project
 
+We currently have our IMU, OLED display, and one fingertip pressure sensor. We are still waiting for the rest of our components to arrive.
+
+We have begun developing the software for our sensors and have successfully observed changes in pressure readings from one fingertip sensor.
+
+We are still in the subsystem development and testing stage, with additional sensor testing and integration planned for next week.
+
 ### Next week's plan
+
+As more of our components arrive, we plan to continue testing the remaining pressure sensors, flex sensors, IMU, and OLED display individually.
+
+Begin testing the pressure sensors with an actual football to see how the readings differ from applying pressure with our fingers.
+
+Continue developing and integrating most of the software and hardware, including sensor readings, contact detection, and display feedback.
+
+Begin testing two sensors together, potentially the thumb and another finger or the palm and one finger, before integrating all of the sensors.
+
+If possible, attach one or two sensors to the glove for initial testing. We do not plan to mount all of the components onto the glove yet, since we want to verify that the sensors work individually and together before full integration.
 
 ## Sprint Review #2
 
