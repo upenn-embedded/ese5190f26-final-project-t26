@@ -144,7 +144,7 @@ Partially tested HRS-03 by confirming that our microcontroller can acquire data 
 
 [Began working toward HRS-06, which involves using the IMU to measure hand orientation during catching attempts. ]
 
-Added code for our fingertip pressure sensors, flex sensors, and palm pressure sensor. We created separate files (fingertip.c, fingertip.h, flex.c, flex.h, palm.c, and palm.h) to organize our sensor functions.
+Added code for our fingertip pressure sensors, [flex sensors], and palm pressure sensor. We created separate files (fingertip.c, fingertip.h, flex.c, flex.h, palm.c, and palm.h) to organize our sensor functions.
 
 ### Current state of project
 
