@@ -41,14 +41,14 @@ static uint16_t finger_values[5];
 static uint8_t finger_contacts[5];
 
 void Fingertip_init(void) {
-    // PD0, PD1, PD2, PD3, PD4 are inputs.
+    // PD1, PD2, PD3, PD4, PD5 are inputs.
     PORTD.DIRCLR = PIN0_bm | PIN1_bm | PIN2_bm | PIN3_bm | PIN4_bm;
 
-    PORTD.PIN0CTRL = PORT_ISC_INPUT_DISABLE_gc;
     PORTD.PIN1CTRL = PORT_ISC_INPUT_DISABLE_gc;
     PORTD.PIN2CTRL = PORT_ISC_INPUT_DISABLE_gc;
     PORTD.PIN3CTRL = PORT_ISC_INPUT_DISABLE_gc;
     PORTD.PIN4CTRL = PORT_ISC_INPUT_DISABLE_gc;
+    PORTD.PIN5CTRL = PORT_ISC_INPUT_DISABLE_gc;
 
     // ADC reference and prescaler.
     ADC0.CTRLC = ADC_REFSEL_VDDREF_gc | ADC_PRESC_DIV16_gc;
