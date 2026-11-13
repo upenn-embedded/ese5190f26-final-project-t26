@@ -7,13 +7,13 @@
 // Initialize palm pressure sensor
 void Palm_init(void);
 
-// Read raw palm pressure value (0-4095)
+// Read raw palm pressure value
 uint16_t Palm_read(void);
 
-// Update the stored palm pressure reading
+// Update the stored palm pressure 
 void Palm_update(void);
 
-// Get the most recent palm pressure reading
+// Get the most recent palm pressure 
 uint16_t Palm_getValue(void);
 
 // Return 1 if palm contact is detected, 0 otherwise
