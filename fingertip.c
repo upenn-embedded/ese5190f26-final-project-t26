@@ -40,7 +40,7 @@ static const uint8_t finger_channels[5] = {
 static uint16_t finger_values[5];
 static uint8_t finger_contacts[5];
 
-void FingerSensors_init(void) {
+void Fingertip_init(void) {
     // PD0, PD1, PD2, PD3, PD4 are inputs.
     PORTD.DIRCLR = PIN0_bm | PIN1_bm | PIN2_bm | PIN3_bm | PIN4_bm;
 
@@ -58,7 +58,7 @@ void FingerSensors_init(void) {
 }
 
 
-uint16_t FingerSensors_read(uint8_t finger) {
+uint16_t Fingertip_read(uint8_t finger) {
     ADC0.MUXPOS = finger_channels[finger];
     ADC0.INTFLAGS = ADC_RESRDY_bm;
     ADC0.COMMAND = ADC_STCONV_bm;
@@ -69,7 +69,7 @@ uint16_t FingerSensors_read(uint8_t finger) {
 }
 
 
-void FingerSensors_update(void) {
+void Fingertip_update(void) {
     for (uint8_t i = 0; i < 5; i++) {
         finger_values[i] = FingerSensors_read(i);
 
@@ -78,11 +78,11 @@ void FingerSensors_update(void) {
 }
 
 
-uint16_t FingerSensors_getValue(uint8_t finger) {
+uint16_t Fingertip_getValue(uint8_t finger) {
     return finger_values[finger];
 }
 
 
-uint8_t FingerSensors_isContact(uint8_t finger) {
+uint8_t Fingertip_isContact(uint8_t finger) {
     return finger_contacts[finger];
 }
