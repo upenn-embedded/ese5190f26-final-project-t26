@@ -138,7 +138,7 @@ The main physical constraint for the demonstration will be space. We do not need
 
 Tested one of our fingertip pressure sensors by having two team members apply different levels of force. We used the debugger to observe how the sensor readings changed as pressure was applied. [This allowed us to begin testing SRS-01 and SRS-02, although we still need to test all four fingertip sensors and establish a threshold for detecting contact.]
 
-[Insert picture of debugger output]
+![One fingertip ADC reading test](5190_fingertip_1_test.png)
 
 Partially tested HRS-03 by confirming that our microcontroller can acquire data from one fingertip pressure sensor. 
 
