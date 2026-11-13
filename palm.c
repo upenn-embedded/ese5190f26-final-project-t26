@@ -14,8 +14,8 @@ void Palm_init(void)
 
 unsigned int Palm_read(void)
 {
-    // Select PD4 (AIN4) - CAN CHANGE
-    ADC0.MUXPOS = ADC_MUXPOS_AIN4_gc;
+    // Select PD0 (AIN0) - CAN CHANGE
+    ADC0.MUXPOS = ADC_MUXPOS_AIN0_gc;
 
     ADC0.COMMAND = ADC_STCONV_bm;
 
