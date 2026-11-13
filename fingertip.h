@@ -15,8 +15,8 @@
 /*
 // 1 fingertip sensor test code
 
-#ifndef FSR_H
-#define FSR_H
+#ifndef FINGERTIP_H
+#define FINGERTIP_H
 
 #include <stdint.h>
 
@@ -27,19 +27,19 @@ uint16_t FSR_read(void);
 */
 
 
-#ifndef FINGER_SENSORS_H
-#define FINGER_SENSORS_H
+#ifndef FINGERTIP_H
+#define FINGERTIP_H
 
 #include <stdint.h>
 
-void FingerSensors_init(void);
+void Fingertip_init(void);
 
-uint16_t FingerSensors_read(uint8_t finger);
+uint16_t Fingertip_read(uint8_t finger);
 
-void FingerSensors_update(void);
+void Fingertip_update(void);
 
-uint16_t FingerSensors_getValue(uint8_t finger);
+uint16_t Fingertip_getValue(uint8_t finger);
 
-uint8_t FingerSensors_isContact(uint8_t finger);
+uint8_t Fingertip_isContact(uint8_t finger);
 
 #endif
