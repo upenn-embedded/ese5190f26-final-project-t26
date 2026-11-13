@@ -143,9 +143,10 @@ The 0x0FD7 is the value that populated after we applied our full force to the se
 
 Partially tested HRS-03 by confirming that our microcontroller can acquire data from one fingertip pressure sensor. 
 
-[Began working toward HRS-06, which involves using the IMU to measure hand orientation during catching attempts. ]
+Began working toward HRS-06, which involves using the IMU to measure hand orientation during catching attempts.
 
 ![](imu_test.png)
+
 
 Added code for our fingertip pressure sensors, [flex sensors], and palm pressure sensor. We created separate files (fingertip.c, fingertip.h, flex.c, flex.h, palm.c, and palm.h) to organize our sensor functions.
 
