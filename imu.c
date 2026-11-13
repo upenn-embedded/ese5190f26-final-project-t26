@@ -3,10 +3,9 @@
 
 #include <avr/io.h>
 #include <util/delay.h>
-#include <stdio.h>
 #include <math.h>
+#include "imu.h"
 
-// LSM6DSO registers
 #define WHO_AM_I       0x0F
 #define CTRL1_XL       0x10
 #define CTRL2_G        0x11
@@ -15,51 +14,24 @@
 
 #define PI 3.14159265
 
-unsigned char imuAddress = 0x6A;
+static unsigned char imuAddress = 0x6A;
 
-// Function declarations
-void UART_init(void);
-void UART_sendChar(char data);
-void UART_sendString(char *str);
+// Current orientation
+static float currentX = 0;
+static float currentY = 0;
+static float currentZ = 0;
 
-void I2C_init(void);
-int I2C_waitWrite(void);
-int I2C_waitRead(void);
-void I2C_stop(void);
+// Session start orientation
+static float startX = 0;
+static float startY = 0;
+static float startZ = 0;
 
-int IMU_read(unsigned char reg, unsigned char *value);
-int IMU_write(unsigned char reg, unsigned char value);
-int IMU_init(void);
-int IMU_readAxis(unsigned char reg, int *result);
-int IMU_getAngles(int *xAngle, int *yAngle, float *zRate);
+// Ball contact orientation
+static float contactX = 0;
+static float contactY = 0;
+static float contactZ = 0;
 
-// ---------------- UART ----------------
-
-void UART_init(void)
-{
-    PORTB.DIRSET = PIN0_bm;
-    USART3.BAUD = 1667;
-    USART3.CTRLC = USART_CHSIZE_8BIT_gc;
-    USART3.CTRLB = USART_TXEN_bm;
-}
-
-void UART_sendChar(char data)
-{
-    while (!(USART3.STATUS & USART_DREIF_bm));
-    USART3.TXDATAL = data;
-}
-
-void UART_sendString(char *str)
-{
-    while (*str)
-    {
-        UART_sendChar(*str++);
-    }
-}
-
-// ---------------- I2C ----------------
-
-void I2C_init(void)
+static void I2C_init(void)
 {
     PORTA.DIRCLR = PIN2_bm | PIN3_bm;
 
@@ -71,7 +43,7 @@ void I2C_init(void)
     TWI0.MSTATUS = TWI_BUSSTATE_IDLE_gc;
 }
 
-int I2C_waitWrite(void)
+static int I2C_waitWrite(void)
 {
     unsigned int timeout = 60000;
 
@@ -91,7 +63,7 @@ int I2C_waitWrite(void)
     return 1;
 }
 
-int I2C_waitRead(void)
+static int I2C_waitRead(void)
 {
     unsigned int timeout = 60000;
 
@@ -110,14 +82,13 @@ int I2C_waitRead(void)
     return 1;
 }
 
-void I2C_stop(void)
+static void I2C_stop(void)
 {
     TWI0.MCTRLB = TWI_MCMD_STOP_gc;
 }
 
-// ---------------- IMU ----------------
-
-int IMU_write(unsigned char reg, unsigned char value)
+static int IMU_write(unsigned char reg,
+                     unsigned char value)
 {
     TWI0.MADDR = (imuAddress << 1);
 
@@ -142,7 +113,8 @@ error:
     return 0;
 }
 
-int IMU_read(unsigned char reg, unsigned char *value)
+static int IMU_read(unsigned char reg,
+                    unsigned char *value)
 {
     TWI0.MADDR = (imuAddress << 1);
 
@@ -171,10 +143,30 @@ error:
     return 0;
 }
 
-int IMU_init(void)
+static int IMU_readAxis(unsigned char reg,
+                        int *result)
+{
+    unsigned char low;
+    unsigned char high;
+
+    if (!IMU_read(reg, &low))
+        return 0;
+
+    if (!IMU_read(reg + 1, &high))
+        return 0;
+
+    *result = (int)(short)(
+        ((unsigned int)high << 8) | low
+    );
+
+    return 1;
+}
+
+uint8_t IMU_init(void)
 {
     unsigned char id;
-    char buffer[50];
+
+    I2C_init();
 
     imuAddress = 0x6A;
 
@@ -186,42 +178,25 @@ int IMU_init(void)
             return 0;
     }
 
-    sprintf(buffer, "WHO_AM_I = 0x%02X\r\n", id);
-    UART_sendString(buffer);
-
-    // LSM6DSO expected ID = 0x6C
     if (id != 0x6C)
         return 0;
 
-    // Accelerometer: 104 Hz, +/-2g
     if (!IMU_write(CTRL1_XL, 0x40))
         return 0;
 
-    // Gyroscope: 104 Hz, +/-250 dps
     if (!IMU_write(CTRL2_G, 0x40))
         return 0;
 
+    currentX = 0;
+    currentY = 0;
+    currentZ = 0;
+
     _delay_ms(100);
-    return 1;
-}
-
-int IMU_readAxis(unsigned char reg, int *result)
-{
-    unsigned char low;
-    unsigned char high;
-
-    if (!IMU_read(reg, &low))
-        return 0;
-
-    if (!IMU_read(reg + 1, &high))
-        return 0;
-
-    *result = (int)(short)(((unsigned int)high << 8) | low);
 
     return 1;
 }
 
-int IMU_getAngles(int *xAngle, int *yAngle, float *zRate)
+uint8_t IMU_update(void)
 {
     int ax, ay, az, gz;
 
@@ -237,77 +212,86 @@ int IMU_getAngles(int *xAngle, int *yAngle, float *zRate)
     if (!IMU_readAxis(OUTX_L_G + 4, &gz))
         return 0;
 
-    float roll = atan2((float)ay, (float)az)
-                 * 180.0 / PI;
+    currentX = atan2((float)ay, (float)az)
+               * 180.0 / PI;
 
-    float pitch = atan2(-(float)ax,
-                        sqrt((float)ay * ay +
-                             (float)az * az))
-                  * 180.0 / PI;
+    currentY = atan2(-(float)ax,
+                     sqrt((float)ay * ay +
+                          (float)az * az))
+               * 180.0 / PI;
 
-    float yawRate = gz * 0.00875;
-
-    *xAngle = (int)roll;
-    *yAngle = (int)pitch;
-    *zRate = yawRate;
+    // Assumes IMU_update() runs every 100 ms
+    currentZ += (gz * 0.00875) * 0.1;
 
     return 1;
 }
 
-// ---------------- MAIN ----------------
-
-int main(void)
+void IMU_setReference(void)
 {
-    char buffer[100];
+    startX = currentX;
+    startY = currentY;
+    startZ = currentZ;
+}
 
-    int xAngle;
-    int yAngle;
-    float zRate;
+void IMU_saveContact(void)
+{
+    contactX = currentX;
+    contactY = currentY;
+    contactZ = currentZ;
+}
 
-    float yaw = 0.0;
 
-    UART_init();
-    _delay_ms(500);
+float IMU_getStartX(void)
+{
+    return startX;
+}
 
-    UART_sendString("UART working\r\n");
+float IMU_getStartY(void)
+{
+    return startY;
+}
 
-    I2C_init();
-    UART_sendString("I2C initialized\r\n");
+float IMU_getStartZ(void)
+{
+    return startZ;
+}
 
-    _delay_ms(200);
-    UART_sendString("Checking IMU...\r\n");
 
-    if (!IMU_init())
-    {
-        UART_sendString("IMU not detected\r\n");
+float IMU_getContactX(void)
+{
+    return contactX;
+}
 
-        while (1)
-        {
-            _delay_ms(1000);
-        }
-    }
+float IMU_getContactY(void)
+{
+    return contactY;
+}
 
-    UART_sendString("IMU connected!\r\n");
-    UART_sendString("Reading X, Y, Z angles\r\n");
+float IMU_getContactZ(void)
+{
+    return contactZ;
+}
 
-    while (1)
-    {
-        if (IMU_getAngles(&xAngle, &yAngle, &zRate))
-        {
-            // Approximate Z-axis yaw angle
-            yaw += zRate * 0.1;
 
-            sprintf(buffer,
-                    "X: %d  Y: %d  Z: %d\r\n",
-                    xAngle, yAngle, (int)yaw);
+float IMU_getChangeX(void)
+{
+    float change = contactX - startX;
 
-            UART_sendString(buffer);
-        }
-        else
-        {
-            UART_sendString("IMU read failed\r\n");
-        }
+    if (change > 180)
+        change -= 360;
 
-        _delay_ms(100);
-    }
+    if (change < -180)
+        change += 360;
+
+    return change;
+}
+
+float IMU_getChangeY(void)
+{
+    return contactY - startY;
+}
+
+float IMU_getChangeZ(void)
+{
+    return contactZ - startZ;
 }
