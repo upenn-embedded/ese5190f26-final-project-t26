@@ -7,9 +7,9 @@
 
 void Palm_init(void)
 {
-    // PD4 as input - CAN CHANGE
-    PORTD.DIRCLR = PIN4_bm;
-    PORTD.PIN4CTRL = PORT_ISC_INPUT_DISABLE_gc;
+    // PD0 as input - CAN CHANGE
+    PORTD.DIRCLR = PIN0_bm;
+    PORTD.PIN0CTRL = PORT_ISC_INPUT_DISABLE_gc;
 }
 
 unsigned int Palm_read(void)
