@@ -1,36 +1,34 @@
-
-
 #ifndef FLEX_H
 #define FLEX_H
 
 #include <stdint.h>
 
-// 5 Sensors -> 5 Fingers
+
+#define FLEX_PORT PORTD
+#define THUMB_FLEX PIN1_bm
+#define INDEX_FLEX PIN2_bm
+#define MIDDLE_FLEX PIN3_bm
+#define RING_FLEX PIN4_bm
+#define PINKY_FLEX PIN5_bm
+
 #define FLEX_COUNT 5
-
-// 12-bit ADC full scale.
 #define FLEX_ADC_MAX 4095
+#define FLEX_STRAIGHT_THRESHOLD 50
 
-// ADC Reading Floor. Tune based on testing.
-#define FLEX_TOUCH_THRESHOLD 50
+
+// Initialize the ADC for flex sensor readings (VDD as reference, 12-bit resolution, prescaler 4)
+void FlexAdcInit(void);
 
 // Set up the input pins and ADC.
 void FlexInit(void);
 
-// 1 Reading returning raw value (0 to 4095).
+// Read 1 Value [0, 4095].
 uint16_t FlexRead(uint8_t sensor);
 
 // Read every sensor and store the results
-void FlexUpdate(void);
+void FlexUpdateAll(void);
 
-// Raw ADC value from the last FlexUpdate().
-uint16_t FlexGetValue(uint8_t sensor);
+// Flex bend scaled from 0 (straight) to 1000 (fully bent)
+uint16_t FlexGetBend(uint8_t sensor);
 
-// 1 if the strip is being pressed, 0 if not (from the last FlexUpdate()).
-uint8_t FlexIsTouched(uint8_t sensor);
-
-// Press position in tenths of a mm (0-1000)
-// Returns 0 if the strip is not touched.
-uint16_t FlexGetPosition(uint8_t sensor);
-
-#endif
+#endif  // FLEX_H
