@@ -1,8 +1,5 @@
 /*
  * LCD_GFX.c
- *
- * Created: 9/20/2021 6:54:25 PM
- *  Author: You
  */ 
 
 #include "LCD_GFX.h"

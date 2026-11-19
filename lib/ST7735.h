@@ -5,7 +5,6 @@
 * @brief       Basic display driver for Adafruit 358 1.8" TFT LCD with ST7735R chip
 *
 * @details     Basic display driver for Adafruit 358 1.8" TFT LCD with ST7735R chip
-*              Updated for AVR128DB48
 *****************************************************************************/
 
 #include <avr/io.h>
@@ -13,20 +12,20 @@
 #ifndef ST7735_H_
 #define ST7735_H_
 
-#define LCD_PORT        PORTB
+#define LCD_PORT        PORTB.OUT
 #define LCD_DDR         PORTB.DIR
-#define LCD_DC          0       // PB0
-#define LCD_RST         1       // PB1
-#define LCD_TFT_CS      2       // PB2
+#define LCD_DC          0
+#define LCD_RST         1
+#define LCD_TFT_CS      2
 
 #define LCD_SPI_PORT    PORTA
-#define LCD_MOSI        4       // PA4
-#define LCD_SCK         6       // PA6
+#define LCD_MOSI        4
+#define LCD_SCK         6
 
-// LCD backlight connected to PD6
+//LCD_LITE connected to PD6 for backlight control
 #define LCD_LITE_PORT   PORTD
 #define LCD_LITE_DDR    PORTD.DIR
-#define LCD_LITE        6       // PD6
+#define LCD_LITE        6
 
 #define LCD_WIDTH 160
 #define LCD_HEIGHT 128
@@ -38,8 +37,8 @@
 #define ADAFRUIT358_SPI_ERR                    1 //! General or an unknown error
 #define ADAFRUIT358_SPI_ERR_RESP_TIMEOUT       2 //! Timeout during command
 #define ADAFRUIT358_SPI_ERR_RESP_BUSY_TIMEOUT  3 //! Timeout on busy signal of R1B response
-#define ADAFRUIT358_SPI_ERR_READ_TIMEOUT       4 //! Error during read operation
-#define ADAFRUIT358_SPI_ERR_WRITE_TIMEOUT      5 //! Error during write operation
+#define ADAFRUIT358_SPI_ERR_READ_TIMEOUT       4 //! Timeout during read operation
+#define ADAFRUIT358_SPI_ERR_WRITE_TIMEOUT      5 //! Timeout during write operation
 #define ADAFRUIT358_SPI_ERR_RESP_CRC           6 //! Command CRC error
 #define ADAFRUIT358_SPI_ERR_READ_CRC           7 //! CRC error during read operation
 #define ADAFRUIT358_SPI_ERR_WRITE_CRC          8 //! CRC error during write operation

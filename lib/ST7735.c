@@ -5,7 +5,6 @@
 * @brief       Basic display driver for Adafruit 358 1.8" TFT LCD with ST7735R chip
 *
 * @details     Basic display driver for Adafruit 358 1.8" TFT LCD with ST7735R chip
-*              Updated for AVR128DB48
 *****************************************************************************/
 
 #ifndef F_CPU
@@ -29,30 +28,28 @@
 static void lcd_pin_init(void)
 {
     //Setup digital pins
-    // PB0 = D/C, PB1 = RESET, PB2 = CS
-    LCD_PORT.DIRSET = (1<<LCD_DC) |
-                      (1<<LCD_RST) |
-                      (1<<LCD_TFT_CS);
+    PORTB.DIRSET = (1<<LCD_DC) |
+                   (1<<LCD_RST) |
+                   (1<<LCD_TFT_CS);
 
-    // PA4 = MOSI, PA6 = SCK
+    //Set MOSI and SCK as outputs
     LCD_SPI_PORT.DIRSET = (1<<LCD_MOSI) |
                           (1<<LCD_SCK);
 
-    // PD6 = LCD backlight
+    //Set LCD backlight PD6 as output
     LCD_LITE_PORT.DIRSET = (1<<LCD_LITE);
 
-    // Set CS and RESET high
-    LCD_PORT.OUTSET = (1<<LCD_TFT_CS) |
-                      (1<<LCD_RST);
+    //Set CS and RESET high
+    PORTB.OUTSET = (1<<LCD_TFT_CS) |
+                   (1<<LCD_RST);
 
-    //Setup LCD Backlight
-    // Simple ON/OFF control instead of Timer0 PWM
-    // Requires GPIO-compatible backlight circuitry
+    //Enable LCD backlight
+    //Requires GPIO-compatible backlight circuitry
     LCD_LITE_PORT.OUTSET = (1<<LCD_LITE);
 
     //Enable LCD by setting RST high
     _delay_ms(50);
-    set(LCD_PORT.OUT, LCD_RST);
+    set(LCD_PORT, LCD_RST);
 }
 
 /**************************************************************************//**
@@ -62,16 +59,15 @@ static void lcd_pin_init(void)
 *****************************************************************************/
 static void SPI_Controller_Init(void)
 {
-    // Default SPI0 route:
-    // MOSI = PA4, SCK = PA6
+    //Default SPI0 pins: PA4 MOSI, PA6 SCK
     PORTMUX.SPIROUTEA = PORTMUX_SPI0_DEFAULT_gc;
 
-    // Enable SPI, Master, clock = F_CPU / 4
+    //Enable SPI, Master, clock rate F_CPU/4
     SPI0.CTRLA = SPI_MASTER_bm |
                  SPI_PRESC_DIV4_gc |
                  SPI_ENABLE_bm;
 
-    // Disable hardware SS control
+    //Disable hardware SS input behavior
     SPI0.CTRLB = SPI_SSD_bm;
 }
 
@@ -100,11 +96,11 @@ void Delay_ms(unsigned int n)
 *****************************************************************************/
 void SPI_ControllerTx(uint8_t data)
 {
-    clear(LCD_PORT.OUT, LCD_TFT_CS); //CS pulled low to start communication
+    clear(LCD_PORT, LCD_TFT_CS); //CS pulled low to start communication
 
     SPI_ControllerTx_stream(data);
 
-    set(LCD_PORT.OUT, LCD_TFT_CS); //set CS to high
+    set(LCD_PORT, LCD_TFT_CS); //set CS to high
 }
 
 /**************************************************************************//**
@@ -118,7 +114,6 @@ void SPI_ControllerTx_stream(uint8_t stream)
 
     while (!(SPI0.INTFLAGS & SPI_IF_bm)); //wait for end of transmission
 
-    // Read received data to complete SPI transaction
     volatile uint8_t dummy = SPI0.DATA;
     (void)dummy;
 }
@@ -131,12 +126,13 @@ void SPI_ControllerTx_stream(uint8_t stream)
 void SPI_ControllerTx_16bit(uint16_t data)
 {
     uint8_t temp = data >> 8;
-    clear(LCD_PORT.OUT, LCD_TFT_CS); //CS pulled low to start communication
+
+    clear(LCD_PORT, LCD_TFT_CS); //CS pulled low to start communication
 
     SPI_ControllerTx_stream(temp);
     SPI_ControllerTx_stream((uint8_t)data);
 
-    set(LCD_PORT.OUT, LCD_TFT_CS); //set CS to high
+    set(LCD_PORT, LCD_TFT_CS); //set CS to high
 }
 
 /**************************************************************************//**
@@ -207,17 +203,17 @@ void sendCommands(const uint8_t *cmds, uint8_t length)
 
     numCommands = length; // # of commands to send
 
-    clear(LCD_PORT.OUT, LCD_TFT_CS); //CS pulled low to start communication
+    clear(LCD_PORT, LCD_TFT_CS); //CS pulled low to start communication
 
     while (numCommands--) // Send each command
     {
-        clear(LCD_PORT.OUT, LCD_DC); //D/C pulled low for command
+        clear(LCD_PORT, LCD_DC); //D/C pulled low for command
 
         SPI_ControllerTx_stream(*cmds++);
 
         numData = *cmds++; // # of data bytes to send
 
-        set(LCD_PORT.OUT, LCD_DC); //D/C set high for data
+        set(LCD_PORT, LCD_DC); //D/C set high for data
 
         while (numData--) // Send each data byte...
         {
@@ -232,7 +228,7 @@ void sendCommands(const uint8_t *cmds, uint8_t length)
         }
     }
 
-    set(LCD_PORT.OUT, LCD_TFT_CS); //set CS to high
+    set(LCD_PORT, LCD_TFT_CS); //set CS to high
 }
 
 /**************************************************************************//**
@@ -255,12 +251,12 @@ void LCD_setAddr(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1)
 /**************************************************************************//**
 * @fn          void LCD_brightness(uint8_t intensity)
 * @brief       Changes the intensity of the LCD screen (max = 255)
-* @note        AVR128DB48: simple ON/OFF backlight control
+* @note        ON/OFF backlight control on PD6
 *****************************************************************************/
 void LCD_brightness(uint8_t intensity)
 {
-    // PWM brightness control can be added later.
-    // For now: 0 = OFF, nonzero = ON.
+    //PWM brightness control can be added later.
+    //0 = OFF, nonzero = ON
 
     if (intensity == 0)
     {
