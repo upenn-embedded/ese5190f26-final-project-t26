@@ -44,7 +44,7 @@ Our project focuses specifically on the hand mechanics involved in catching, rat
 | SRS-05 | Upon detecting a catching attempt, the system shall record which of the four instrumented fingers and the palm made contact with the ball and the corresponding measured force.                                                                               |
 | SRS-06 | Upon detecting a catching attempt, the system shall display the recorded finger contact and force information on the wrist mounted display within 500 milliseconds.                                                                               |
 | SRS-07 | The system shall identify a catch or drop event using the combined measurements from the four finger and palm sensors.                                                                               |
-| SRS-08 | The system shall start or stop a training session when force is applied to only the index and thumb force sensors for 5 seconds, and display total number of catches and drops.                                                                              |
+| SRS-08 | The system shall start or stop a training session when force is applied to only the index and thumb force sensors for 3 seconds, and display total number of catches and drops.                                                                              |
 
 ### 6. Hardware Requirements Specification (HRS)
 
@@ -60,7 +60,7 @@ RGB LED – Red, Green, Blue Light-Emitting Diode
 
 | ID     | Description                                                                                                                        |
 | ------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| HRS-01 | The system shall include LEDs and an OLED display to provide visual feedback to the user. |
+| HRS-01 | The system shall include LEDs and an LCD display to provide visual feedback to the user. |
 | HRS-02 | The system shall include force-sensitive resistors (FSRs) positioned on four fingers (index, middle, ring, thumb) and the palm to detect contact between the football and the glove.                                                           |
 | HRS-03 | The system shall include a microcontroller that acquires and processes sensor data on the glove.      |
 | HRS-04 | The sensors, wiring, and wrist-mounted electronics shall be securely attached while allowing the wearer to open and close their hand and perform a catching motion.                       |
@@ -175,9 +175,50 @@ If possible, attach one or two sensors to the glove for initial testing. We do n
 
 ### Last week's progress
 
+Continued testing and integrating the hardware and software components for the smart football glove.
+
+Successfully attached our pointer-finger FSR to the actual glove and tested its connection with the LCD.
+
+Began testing the RGB LED and connecting it to the microcontroller.
+
+Continued developing the LCD interface for starting a session and displaying instructions.
+
+Worked on updating several hardware and software requirements based on our progress:
+
+HRS-01: Changed the display requirement from an OLED to an LCD to reflect the display we are currently using.
+
+HRS-04: Continued working toward securely attaching the sensors and equipment to the glove and wrist attachment.
+
+HRS-05: Updated the requirement to include testing whether the flex sensors can detect when a finger is fully bent.
+
+SRS-08: Changed the start/stop session hold time from 5 seconds to 3 seconds. We also began implementing the process where the user holds the pointer-finger FSR for 3 seconds to start a session, releases pressure, and is instructed to get into their catch-ready position. The user then has 5 seconds to hold that position while the IMU collects orientation measurements to calculate an average starting position.
+
 ### Current state of project
+We currently have one working pointer-finger FSR attached to the glove. We are still waiting to integrate the remaining fingertip FSRs.
+
+The LCD is connected and can display the session interface and instructions.
+
+We are developing the process where the user holds the pointer-finger FSR for 3 seconds to start a session, releases pressure, and then has 5 seconds to get into their catch-ready position.
+
+During those 5 seconds, the IMU will collect orientation measurements and calculate an average to establish the user's starting hand position.
+
+We are continuing to integrate the RGB LED, flex sensors, palm FSR, and IMU into the overall system.
+
+The components are still connected through the breadboard. However, the glove can now be worn while testing the one fingertip FSR .
+
 
 ### Next week's plan
+Prepare for our MVP demonstration by integrating as many of the remaining components as possible.
+
+Continue using the single pointer-finger FSR until the remaining fingertip sensors are available.
+
+Integrate the RGB LED, flex sensors, palm FSR, and IMU with the existing LCD and pointer-finger FSR.
+
+Test the integrated system while wearing the glove and using an actual football.
+
+Begin transitioning the hardware from the breadboard to the wrist-mounted setup.
+
+Aim to demonstrate the core functionality of the smart glove, even if all fingertip FSRs are not yet integrated.
 
 ## MVP Demo
 
