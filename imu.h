@@ -1,31 +1,22 @@
 
-#ifndef IMU_H
-#define IMU_H
+#ifndef IMU_H_
+#define IMU_H_
 
-#include <stdint.h>
+void I2C_init(void);
 
-// Initialize the IMU and I2C communication
-uint8_t IMU_init(void);
+int IMU_init(void);
 
-// Read and update the current X, Y, Z angles
-uint8_t IMU_update(void);
+int IMU_getAngles(int *xAngle, int *yAngle, float *zRate);
 
-// Get the most recent orientation angles
-float IMU_getX(void);
-float IMU_getY(void);
-float IMU_getZ(void);
+// Returns:
+//  1 = one gyroscope sample was read
+//  0 = FIFO is empty
+//  2 = a non-gyroscope FIFO record was skipped
+// -1 = I2C read error
+int IMU_readGyroFIFO(int *gzRaw);
 
-// Save the current hand orientation
-void IMU_setReference(void);
-
-// Get the starting orientation
-float IMU_getStartX(void);
-float IMU_getStartY(void);
-float IMU_getStartZ(void);
-
-// Get movement relative to starting orientation
-float IMU_getChangeX(void);
-float IMU_getChangeY(void);
-float IMU_getChangeZ(void);
+// Collects 104 stationary samples to calculate Z-axis bias.
+// Keep the sensor completely still during calibration.
+int IMU_calibrateGyroZ(float *biasRaw);
 
 #endif
