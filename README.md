@@ -216,15 +216,13 @@ The components are still connected through the breadboard. However, the glove ca
 ### Next week's plan
 Prepare for our MVP demonstration by integrating as many of the remaining components as possible.
 
-Continue using the single pointer-finger FSR until the remaining fingertip sensors are available.
-
-Integrate the RGB LED, flex sensors, palm FSR, and IMU with the existing LCD and pointer-finger FSR.
+Integrate the RGB LED, flex sensors, palm FSR, and IMU with the existing LCD and fingertip FSRs.
 
 Test the integrated system while wearing the glove and using an actual football.
 
 Begin transitioning the hardware from the breadboard to the wrist-mounted setup.
 
-Aim to demonstrate the core functionality of the smart glove, even if all fingertip FSRs are not yet integrated.
+Aim to demonstrate the core functionality of the smart glove, with components (FSR, flex sensor, RGB) on the palm, pointer finger, and thumb. 
 
 ## MVP Demo
 
