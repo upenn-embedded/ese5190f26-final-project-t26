@@ -190,6 +190,10 @@ HRS-01: Changed the display requirement from an OLED to an LCD to reflect the di
 HRS-04: Continued working toward securely attaching the sensors and equipment to the glove and wrist attachment.
 
 HRS-05: Updated the requirement to include testing whether the flex sensors can detect when a finger is fully bent.
+### Flex Sensor Bent
+![Alt text](./pngs/flex-bent.png)
+### Flex Sensor Unbent
+![Alt text](./pngs/flex-unbent.png)
 
 SRS-08: Changed the start/stop session hold time from 5 seconds to 3 seconds. We also began implementing the process where the user holds the pointer-finger FSR for 3 seconds to start a session, releases pressure, and is instructed to get into their catch-ready position. The user then has 5 seconds to hold that position while the IMU collects orientation measurements to calculate an average starting position.
 
