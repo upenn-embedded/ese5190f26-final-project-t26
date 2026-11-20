@@ -206,6 +206,8 @@ We are continuing to integrate the RGB LED, flex sensors, palm FSR, and IMU into
 
 The components are still connected through the breadboard. However, the glove can now be worn while testing the one fingertip FSR .
 
+![Glove + current wiring setup](5190_Sprint2_Glove.jpg)
+
 
 ### Next week's plan
 Prepare for our MVP demonstration by integrating as many of the remaining components as possible.
