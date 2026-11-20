@@ -1,5 +1,8 @@
 /*
  * LCD_GFX.c
+ *
+ * Created: 9/20/2021 6:54:25 PM
+ *  Author: You
  */ 
 
 #include "LCD_GFX.h"
@@ -40,6 +43,8 @@ void LCD_drawPixel(uint8_t x, uint8_t y, uint16_t color) {
 * @brief		Draw a character starting at the point with foreground and background colors
 * @note
 *****************************************************************************/
+
+/*
 void LCD_drawChar(uint8_t x, uint8_t y, uint16_t character, uint16_t fColor, uint16_t bColor){
 	uint16_t row = character - 0x20;		//Determine row of ASCII table starting at space
 	int i, j;
@@ -47,7 +52,7 @@ void LCD_drawChar(uint8_t x, uint8_t y, uint16_t character, uint16_t fColor, uin
 		for(i=0;i<5;i++){
 			uint8_t pixels = ASCII[row][i]; //Go through the list of pixels
 			for(j=0;j<8;j++){
-				if (((pixels >> j) & 1) == 1) {
+				if (((pixels >> j) & 1) == 1){
 					LCD_drawPixel(x+i,y+j,fColor);
 				}
 				else {
@@ -56,6 +61,41 @@ void LCD_drawChar(uint8_t x, uint8_t y, uint16_t character, uint16_t fColor, uin
 			}
 		}
 	}
+}
+*/
+
+void LCD_drawChar(uint8_t x, uint8_t y, uint16_t character,
+                  uint16_t fColor, uint16_t bColor)
+{
+    uint16_t row = character - 0x20;
+
+    if ((LCD_WIDTH - x > 7) && (LCD_HEIGHT - y > 7))
+    {
+        // Draw one column at a time
+        for (uint8_t i = 0; i < 5; i++)
+        {
+            uint8_t pixels = ASCII[row][i];
+
+            // Set address window for this 8-pixel column
+            LCD_setAddr(x + i, y, x + i, y + 7);
+
+            clear(LCD_PORT, LCD_TFT_CS);
+
+            for (uint8_t j = 0; j < 8; j++)
+            {
+                if ((pixels >> j) & 1)
+                {
+                    SPI_ControllerTx_16bit_stream(fColor);
+                }
+                else
+                {
+                    SPI_ControllerTx_16bit_stream(bColor);
+                }
+            }
+
+            set(LCD_PORT, LCD_TFT_CS);
+        }
+    }
 }
 
 
@@ -195,54 +235,15 @@ void LCD_setScreen(uint16_t color)
 * @brief		Draw a string starting at the point with foreground and background colors
 * @note
 *****************************************************************************/
-
-void LCD_drawString(uint8_t x, uint8_t y, char* str,
-                    uint16_t fg, uint16_t bg)
+void LCD_drawString(uint8_t x, uint8_t y, char* str, uint16_t fg, uint16_t bg)
 {
-    uint8_t length = 0;
-
-    while (str[length] != '\0')
+		   uint8_t i = 0;
+    while (str[i] != '\0')
     {
-        length++;
+        LCD_drawChar(x, y, str[i], fg, bg);
+
+        x += 5;
+
+        i++;
     }
-
-    if (length == 0)
-        return;
-
-    // Each character is 5 pixels wide and 8 high
-    uint16_t width = (uint16_t)length * 5;
-
-    if ((uint16_t)x + width > LCD_WIDTH ||
-        (uint16_t)y + 8 > LCD_HEIGHT)
-        return;
-
-    // Set address for entire string
-    LCD_setAddr(x, y, x + width - 1, y + 7);
-
-    // One SPI transaction for the whole string
-    clear(LCD_PORT, LCD_TFT_CS);
-
-    for (uint8_t row = 0; row < 8; row++)
-    {
-        for (uint8_t c = 0; c < length; c++)
-        {
-            uint8_t asciiIndex = str[c] - 0x20;
-
-            for (uint8_t col = 0; col < 5; col++)
-            {
-                uint8_t pixels = ASCII[asciiIndex][col];
-
-                if ((pixels >> row) & 1)
-                {
-                    SPI_ControllerTx_16bit_stream(fg);
-                }
-                else
-                {
-                    SPI_ControllerTx_16bit_stream(bg);
-                }
-            }
-        }
-    }
-
-    set(LCD_PORT, LCD_TFT_CS);
 }
