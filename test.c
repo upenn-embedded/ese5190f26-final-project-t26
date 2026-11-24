@@ -18,6 +18,7 @@
 #define HOLD_TIME 3000
 #define SAMPLE_TIME 10
 #define COUNTDOWN_X 77
+
 #define THUMB_ADC ADC_MUXPOS_AIN0_gc
 #define CONTACT_ON 500
 #define CONTACT_OFF 350
@@ -106,16 +107,12 @@ static uint16_t readAnalog(uint8_t channel)
 
 int main(void)
 {
-    Fingertip_init();
-    PORTD.DIRCLR = PIN7_bm | PIN0_bm;
-    PORTD.PIN0CTRL = PORT_ISC_INPUT_DISABLE_gc;
-    PORTD.PIN7CTRL = PORT_ISC_INPUT_DISABLE_gc;
-    ADC0.SAMPCTRL = 10;
-    lcd_init();
-    Timer_init();
     uint8_t firstSession = 1;
+    Fingertip_init();
+    lcd_init();
     while (1)
     {
+
     // FSR variables
     uint16_t holdTime = 0;
     uint8_t lastCountdown = 0;
@@ -158,7 +155,7 @@ int main(void)
 
     char buffer[32];
 
-    // INITIALIZE FSRs AND LCD ONLY
+    // ORIGINAL START SCREEN
     if (firstSession) {
     LCD_setScreen(BLACK);
 
@@ -175,19 +172,25 @@ int main(void)
                    "HOLD FOR 3 SEC",
                    YELLOW, BLACK);
 
+    } else {
+        // Only require pointer release after ending a session.
+        ADC0.SAMPCTRL = 0;
+        Fingertip_init();
+        do {
+            Fingertip_update();
+            _delay_ms(10);
+        } while (Fingertip_isContact(POINTER_FINGER));
     }
     firstSession = 0;
-    // Require release before accepting a new start gesture.
-    while (readAnalog(ADC_MUXPOS_AIN1_gc) > CONTACT_OFF ||
-           readAnalog(THUMB_ADC) > CONTACT_OFF) { _delay_ms(10); }
-    unsigned long startHold = 0;
+
     // WAIT FOR POINTER FSR
     while (1)
     {
-        if (readAnalog(ADC_MUXPOS_AIN1_gc) > CONTACT_ON)
+        Fingertip_update();
+
+        if (Fingertip_isContact(POINTER_FINGER))
         {
-            if (holdTime == 0) startHold = Timer_getMilliseconds();
-            holdTime = (uint16_t)(Timer_getMilliseconds() - startHold + 1);
+            holdTime += SAMPLE_TIME;
 
             uint8_t remaining = 3 - (holdTime / 1000);
 
@@ -221,8 +224,6 @@ int main(void)
 
     LCD_drawString(20, 50, "SESSION STARTED", GREEN, BLACK);
 
-    LCD_drawString(10, 70, "RELEASE PRESSURE", YELLOW, BLACK);
-    while (readAnalog(ADC_MUXPOS_AIN1_gc) > CONTACT_OFF) { _delay_ms(10); }
     wait_ms(1000);
 
     // INITIALIZE IMU
@@ -265,6 +266,8 @@ int main(void)
     LCD_drawString(15, 65, "HOLD POSITION", YELLOW, BLACK);
 
     // Initialize timer for 5-second calibration.
+    Timer_init();
+
     // Discard any old FIFO samples before starting.
     do
     {
@@ -378,6 +381,37 @@ int main(void)
     yReference = yGlobal;
     zReference = zGlobal;
 
+    // DISPLAY CALIBRATION RESULTS
+    LCD_setScreen(BLACK);
+
+    LCD_drawString(5, 5, "GLOBAL XYZ", CYAN, BLACK);
+
+    sprintf(buffer, "X: %d deg", xGlobal);
+    LCD_drawString(5, 20, buffer, WHITE, BLACK);
+
+    sprintf(buffer, "Y: %d deg", yGlobal);
+    LCD_drawString(5, 35, buffer, WHITE, BLACK);
+
+    sprintf(buffer, "Z: %d deg", zGlobal);
+    LCD_drawString(5, 50, buffer, WHITE, BLACK);
+
+    LCD_drawString(5, 75, "ZERO REFERENCE", GREEN, BLACK);
+
+    sprintf(buffer, "X: %d deg", xGlobal - xReference);
+    LCD_drawString(5, 90, buffer, WHITE, BLACK);
+
+    sprintf(buffer, "Y: %d deg", yGlobal - yReference);
+    LCD_drawString(5, 105, buffer, WHITE, BLACK);
+
+    sprintf(buffer, "Z: %d deg", zGlobal - zReference);
+    LCD_drawString(5, 120, buffer, WHITE, BLACK);
+
+    wait_ms(1000);
+    // Configure additional ADC inputs only after original calibration.
+    PORTD.DIRCLR = PIN0_bm | PIN7_bm;
+    PORTD.PIN0CTRL = PORT_ISC_INPUT_DISABLE_gc;
+    PORTD.PIN7CTRL = PORT_ISC_INPUT_DISABLE_gc;
+    ADC0.SAMPCTRL = 10;
     // ACTIVE SESSION
     uint16_t caught = 0, dropped = 0;
     uint8_t armed = 0, active = 0, grip = 0, both = 0;
@@ -412,7 +446,7 @@ int main(void)
         while (relativeYaw > 180.0f) relativeYaw -= 360.0f;
         while (relativeYaw < -180.0f) relativeYaw += 360.0f;
         dz = (int)relativeYaw;
-        uint16_t pointer = readAnalog(ADC_MUXPOS_AIN1_gc);
+        uint16_t pointer = Fingertip_read(POINTER_FINGER);
         uint16_t thumb = readAnalog(THUMB_ADC);
         uint16_t flex = readAnalog(ADC_MUXPOS_AIN7_gc);
         uint8_t contact = pointer > CONTACT_ON || thumb > CONTACT_ON;
@@ -420,13 +454,13 @@ int main(void)
         uint8_t two = pointer > CONTACT_ON && thumb > CONTACT_ON;
         uint8_t bent = flex <= BEND_RAW;
         uint8_t motion = abs(dx) >= MOTION_DEG || abs(dy) >= MOTION_DEG || abs(dz) >= MOTION_DEG;
-        if (!armed) { if (released) armed = 1; else continue; }
+        if (!armed) { if (released) armed = 1; }
         // A straight-finger pinch is the stop gesture.
-        if (two && !bent && !qualified) {
+        if (armed && two && !bent && !qualified) {
             if (!both) { both = 1; bothStart = currentTime; }
             if (currentTime - bothStart >= END_HOLD_MS) break;
         } else both = 0;
-        if (!active && contact && !both) {
+        if (armed && !active && contact && !both) {
             active = 1; qualified = grip = releasing = 0;
             moved = motion; attemptStart = currentTime;
             eventX = dx; eventY = dy; eventZ = dz;
@@ -488,3 +522,4 @@ int main(void)
     LCD_drawString(5, 105, "FOR NEW SESSION", YELLOW, BLACK);
     }
 }
+
