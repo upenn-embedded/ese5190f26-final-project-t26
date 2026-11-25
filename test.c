@@ -24,9 +24,17 @@
 #define THUMB_ON 320
 #define THUMB_OFF 300
 #define FLEX_BEND 2000
-#define CATCH_MS 500
+#define CATCH_MS 600
 #define MOTION_DEG 3
 #define RELEASE_MS 50
+
+// CONTACT LEDs (active high: pin -> resistor -> LED -> GND)
+// PORTE is used because it isn't shared with anything else here and,
+// unlike PORTC, it runs from the normal VDD (not VDDIO2).
+#define LED_PORT      PORTE
+#define LED_INDEX_bm  PIN0_bm   // PE0 = index finger LED
+#define LED_THUMB_bm  PIN1_bm   // PE1 = thumb LED
+#define LED_HOLD_MS   3000      // keep LEDs on after a result is shown
 
 // WAIT FUNCTION
 
@@ -87,6 +95,22 @@ void displayCountdown(uint8_t number, uint8_t y)
     LCD_drawString(COUNTDOWN_X, y, text, WHITE, BLACK);
 }
 
+// LEDS
+
+static void LED_init(void)
+{
+    LED_PORT.OUTCLR = LED_INDEX_bm | LED_THUMB_bm;
+    LED_PORT.DIRSET = LED_INDEX_bm | LED_THUMB_bm;
+}
+
+static void LED_write(uint8_t pin_bm, uint8_t on)
+{
+    if (on)
+        LED_PORT.OUTSET = pin_bm;
+    else
+        LED_PORT.OUTCLR = pin_bm;
+}
+
 // Read an additional ADC channel, discarding the first conversion.
 static uint16_t readADC(uint8_t channel)
 {
@@ -107,6 +131,7 @@ int main(void)
     uint8_t firstSession = 1;
     Fingertip_init();
     lcd_init();
+    LED_init();
 
     while (1)
     {
@@ -210,6 +235,7 @@ int main(void)
     }
 
     // SESSION STARTED
+    LED_write(LED_INDEX_bm | LED_THUMB_bm, 0);
     LCD_setScreen(BLACK);
 
     LCD_drawString(20, 50, "SESSION STARTED", GREEN, BLACK);
@@ -415,6 +441,14 @@ int main(void)
     unsigned long releaseStart = 0, stopStart = 0;
     unsigned long lastDisplay = 0;
     int dx = 0, dy = 0, dz = 0;
+    // LED state: which fingers touched during the current attempt,
+    // and whether the 3-second post-result hold is running.
+    uint8_t indexUsed = 0, thumbUsed = 0, ledHold = 0;
+    unsigned long ledHoldStart = 0;
+    // Per-finger contact timers: a finger counts toward a catch once it
+    // has been in contact continuously for CATCH_MS.
+    uint8_t pPrev = 0, tPrev = 0;
+    unsigned long pStart = 0, tStart = 0;
     char *status = "READY!         ";
     uint16_t statusColor = GREEN;
 
@@ -440,6 +474,14 @@ int main(void)
         p = p ? pointer > POINTER_OFF : pointer >= POINTER_ON;
         t = t ? thumb > THUMB_OFF : thumb >= THUMB_ON;
         uint8_t bent = flex <= FLEX_BEND;
+
+        // Track how long each finger has been pressed on its own.
+        if (p && !pPrev) pStart = currentTime;
+        if (t && !tPrev) tStart = currentTime;
+        pPrev = p;
+        tPrev = t;
+        uint8_t pCatch = p && (currentTime - pStart >= CATCH_MS);
+        uint8_t tCatch = t && (currentTime - tStart >= CATCH_MS);
 
         // Release both sensors once after calibration.
         if (!armed && !p && !t)
@@ -488,10 +530,17 @@ int main(void)
                 grip = bentSeen = moved = 0;
                 startX = dx; startY = dy; startZ = dz;
                 releasing = 0;
+
+                // A new attempt cancels the previous result's LED hold.
+                indexUsed = thumbUsed = 0;
+                ledHold = 0;
             }
 
             if (active)
             {
+                if (pCatch) indexUsed = 1;
+                if (tCatch) thumbUsed = 1;
+
                 // Both FSRs held for 500 ms, with bend and movement.
                 if (p && t && currentTime - stopStart >= CATCH_MS) grip = 1;
                 if ((p || t) && bent) bentSeen = 1;
@@ -525,11 +574,25 @@ int main(void)
                         snprintf(buffer, sizeof(buffer), "ATTEMPTS: %5u",
                                  (unsigned)(caught + dropped));
                         LCD_drawString(5, 20, buffer, WHITE, BLACK);
+
+                        // Start the hold once the result is on screen.
+                        ledHold = 1;
+                        ledHoldStart = Timer_getMilliseconds();
                     }
                 }
                 else releasing = 0;
             }
         }
+
+        // CONTACT LEDs
+        // Each LED lights only when its own finger has held catch-level
+        // contact (pressed for CATCH_MS), independent of the other finger.
+        // It stays on for LED_HOLD_MS after the result if that finger
+        // reached catch-level contact during the attempt.
+        if (ledHold && Timer_getMilliseconds() - ledHoldStart >= LED_HOLD_MS)
+            ledHold = 0;
+        LED_write(LED_INDEX_bm, pCatch || (ledHold && indexUsed));
+        LED_write(LED_THUMB_bm, tCatch || (ledHold && thumbUsed));
 
         // Continue IMU orientation without blocking catch detection
         // when a transaction returns an error.
@@ -581,6 +644,7 @@ int main(void)
 
     // The unfinished attempt used to end the session is not counted.
     ADC0.SAMPCTRL = oldSample;
+    LED_write(LED_INDEX_bm | LED_THUMB_bm, 0);
     LCD_setScreen(BLACK);
     LCD_drawString(5, 5, "SESSION ENDED", CYAN, BLACK);
     snprintf(buffer, sizeof(buffer), "ATTEMPTS: %u", (unsigned)(caught+dropped));
