@@ -37,14 +37,14 @@ Our project focuses specifically on the hand mechanics involved in catching, rat
 
 | ID     | Description                                                                                                                                                                                                              |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| SRS-01 | The system shall measure the force applied to each of the four instrumented fingers through the corresponding force sensors at least every 100 milliseconds.                                                                                                                 |
-| SRS-02 | The system shall detect whether each of the four instrumented fingers has made contact with the football based on the measured data.                                                                                                                                           |
-| SRS-03 | Upon detecting finger contact, the system shall illuminate the corresponding RGB LED within 100 milliseconds. |
+| SRS-01 | The system shall measure the FSR readings from each of the five instrumented fingers and the palm at least every 100 milliseconds.                                                                                                               |
+| SRS-02 | The system shall measure the FSR readings from each of the five instrumented fingers and the palm at least every 100 milliseconds.                                                                                                                                        |
+| SRS-03 | Upon detecting continuous finger contact for at least 600 milliseconds, the system shall illuminate the corresponding green LED within 100 milliseconds and keep it illuminated for three seconds after the catching attempt is classified. |
 | SRS-04 | The system shall measure the orientation of the hand using an IMU at least every 100 milliseconds.                                                                                |
-| SRS-05 | Upon detecting a catching attempt, the system shall record which of the four instrumented fingers and the palm made contact with the ball and the corresponding measured force.                                                                               |
-| SRS-06 | Upon detecting a catching attempt, the system shall display the recorded finger contact and force information on the wrist mounted display within 500 milliseconds.                                                                               |
-| SRS-07 | The system shall identify a catch or drop event using the combined measurements from the four finger and palm sensors.                                                                               |
-| SRS-08 | The system shall start or stop a training session when force is applied to only the index and thumb force sensors for 3 seconds, and display total number of catches and drops.                                                                              |
+| SRS-05 | Upon detecting a catching attempt, the system shall record which instrumented fingers and whether the palm made contact with the football.                                                                          |
+| SRS-06 | Upon classifying a catching attempt, the system shall display the catch/drop result, total number of attempts, and palm contact information on the wrist-mounted LCD within 500 milliseconds.                                                                               |
+| SRS-07 | The system shall classify an attempt as a catch when at least two instrumented fingers maintain simultaneous contact for at least 600 milliseconds, finger bending is detected, and the hand moves at least 3 degrees along any axis during the attempt. If these conditions are not satisfied, the attempt shall be classified as a drop. Palm contact shall not be required for a successful catch.                                                                              |
+| SRS-08 | The system shall start a training session when force is applied to the index FSR for three seconds and stop the session when force is applied to both the index and thumb FSRs for three seconds. Upon ending the session, the system shall display the total number of attempts, catches, and drops.                                                                             |
 
 ### 6. Hardware Requirements Specification (HRS)
 
@@ -225,6 +225,52 @@ Begin transitioning the hardware from the breadboard to the wrist-mounted setup.
 Aim to demonstrate the core functionality of the smart glove, with components (FSR, flex sensor, RGB) on the palm, pointer finger, and thumb. 
 
 ## MVP Demo
+
+
+During our MVP demonstration, we demonstrated the Smart Football Receiver Glove's ability to detect catching attempts, classify catches and drops, measure hand orientation, and provide visual feedback through LEDs and a wrist-mounted LCD interface.
+
+Our current prototype includes two fingertip FSRs (index and thumb), one palm FSR, one flex sensor on the index finger, two green LEDs, an IMU, and an LCD. The user can initiate a training session, perform multiple catching attempts, receive feedback after each attempt, and view a summary of their total attempts, catches, and drops at the end of the session. Although we demonstrated the core functionality of our system, additional sensors, LEDs, threshold testing, and wearable hardware integration are required before the final demonstration.
+
+A catch is recorded when both fingertip sensors meet the grip duration requirement, hand movement is detected, and the flex sensor detects bending during the attempt. A drop is recorded when these conditions are not satisfied, including when only one fingertip or only the palm makes contact. Once the remaining three fingertip sensors are integrated, the catch detection logic will be updated to require contact from at least two of the five fingers rather than specifically the index finger and thumb.
+
+Software Requirements Specification (SRS) Validation
+
+SRS-01	Partially met The remaining three fingertip FSRs need to be integrated. The programmed sampling interval is 10 ms, but actual timing still needs to be validated.
+SRS-02	Partially met Contact detection must be extended to the remaining fingers.
+SRS-03	Partially met Three additional LEDs must be integrated. 
+SRS-04	Fully met Actual sampling timing still needs verification.
+SRS-05	Partially met The system records qualifying fingertip contact during each attempt and provides feedback through the corresponding LEDs, but the remaining three fingertip FSRs need to be integrated. Palm contact is recorded and displayed on the LCD. 
+SRS-06	Partially met/Needs revision Individual force measurements are not currently displayed.
+SRS-07	Fully me
+During the MVP demonstration, the system used the following conditions to classify catching attempts:
+Parameter	Current requirement
+Index FSR contact	ADC value ≥ 520
+Thumb FSR contact	ADC value ≥ 320
+Grip duration	Both fingers held for at least 600 ms
+Hand movement	At least 3° along any axis
+Flex sensor	ADC value ≤ 2000
+Palm contact	Optional
+Release confirmation	50 ms
+SRS-08	Fully met
+
+
+Hardware Requirements Specification (HRS) Validation
+
+HRS-01	Partially met Three additional green LEDs must be added.
+HRS-02	Partially met	The remaining FSRs must be added to the middle, ring, and pinky fingers.
+HRS-03	Fully met
+HRS-04	Partially met	The electronics are still connected to an external breadboard and have not been mounted on the wrist.
+HRS-05	Partially metAdditional flex sensors must be integrated along the remaining fingers.
+HRS-06	Fully met
+
+What is the riskiest part remaining of your project?
+The two riskiest remaining components are hardware integration and the accuracy of the catch/drop classification.
+
+How do you plan to de-risk this?
+To reduce the risk associated with hardware integration, we plan to transfer the circuit onto a smaller protoboard and use tape, adhesive, and appropriate wire management to securely attach the sensors and electronics to the glove. We will test the glove's mobility and electrical connections throughout the integration process.
+
+To reduce the risk associated with catch/drop detection, we will conduct repeated catching and dropping experiments, collect sensor readings, and adjust the thresholds based on the measured data. We will also test different finger combinations, grip durations, and hand movements to improve the reliability of the classification algorithm.
+
 
 ## Final Report
 
