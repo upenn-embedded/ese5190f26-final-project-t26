@@ -26,6 +26,7 @@
 #define FLEX_BEND 2450
 #define RELEASE_MS 100
 #define CONTACT_MS 100
+#define CATCH_MS 1000
 #define MOTION_DEG 10
 #define DISPLAY_MS 20
 
@@ -411,6 +412,8 @@ int main(void)
     uint8_t armed = 0, active = 0, qualified = 0;
     uint8_t p = 0, t = 0, releasing = 0, stopping = 0;
     uint8_t countdown = 0, motion = 0, grip = 0, contactOK = 0;
+    uint8_t pointerTiming = 0, thumbTiming = 0;
+    unsigned long pointerStart = 0, thumbStart = 0;
     unsigned long releaseStart = 0, stopStart = 0, contactStart = 0;
     unsigned long lastDisplay = 0;
     int dx = 0, dy = 0, dz = 0;
@@ -495,6 +498,7 @@ int main(void)
             active = 1;
             qualified = motion = grip = contactOK = releasing = 0;
             contactStart = currentTime;
+            pointerTiming = thumbTiming = 0;
             LCD_drawString(5, 5, "ATTEMPT        ", YELLOW, BLACK);
         }
 
@@ -502,18 +506,41 @@ int main(void)
         {
             if (p || t)
             {
-                if (releasing) contactStart = currentTime;
+                if (releasing)
+                {
+                    contactStart = currentTime;
+                    motion = grip = 0;
+                }
                 releasing = 0;
                 if (currentTime - contactStart >= CONTACT_MS) contactOK = 1;
-                if (flex <= FLEX_BEND || (p && t)) grip = 1;
+
+                // Time each FSR independently; an unused FSR is not required.
+                if (p && !pointerTiming)
+                {
+                    pointerTiming = 1;
+                    pointerStart = currentTime;
+                }
+                if (!p) pointerTiming = 0;
+                if (t && !thumbTiming)
+                {
+                    thumbTiming = 1;
+                    thumbStart = currentTime;
+                }
+                if (!t) thumbTiming = 0;
+
+                // Flex and IMU motion must both occur during contact.
+                if (flex <= FLEX_BEND) grip = 1;
                 if (imuOK && (dx >= MOTION_DEG || dx <= -MOTION_DEG ||
                               dy >= MOTION_DEG || dy <= -MOTION_DEG ||
                               dz >= MOTION_DEG || dz <= -MOTION_DEG)) motion = 1;
-                // Either FSR is sufficient. Flex or sustained contact supports a catch.
-                if (motion && (grip || contactOK)) qualified = 1;
+
+                uint8_t held = (pointerTiming && currentTime - pointerStart >= CATCH_MS) ||
+                               (thumbTiming && currentTime - thumbStart >= CATCH_MS);
+                if (held && grip && motion) qualified = 1;
             }
             else
             {
+                pointerTiming = thumbTiming = 0;
                 if (!releasing)
                 {
                     if (currentTime - contactStart >= CONTACT_MS) contactOK = 1;
