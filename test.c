@@ -20,8 +20,10 @@
 #define COUNTDOWN_X 77
 
 // Preliminary session thresholds (adjust after sensor testing)
-#define POINTER_CONTACT 500
+#define POINTER_CONTACT 550
+#define POINTER_RELEASE 500
 #define THUMB_CONTACT 350
+#define THUMB_RELEASE 300
 #define FLEX_BEND 2450
 #define RELEASE_MS 100
 #define CONTACT_MS 100
@@ -412,6 +414,7 @@ int main(void)
     unsigned long released = 0, bothHeld = 0, lastDisplay = 0;
     uint8_t active = 0, validContact = 0, qualified = 0;
     uint8_t bent = 0, moved = 0;
+    uint8_t contact[2] = {0, 0};
     int dx = 0, dy = 0, dz = 0;
 
     LCD_setScreen(BLACK);
@@ -422,8 +425,8 @@ int main(void)
     LCD_drawString(5, 110, "HOLD BOTH TO END", YELLOW, BLACK);
 
     // Release the start gesture before accepting an attempt.
-    while (readADC(ADC_MUXPOS_AIN1_gc) > POINTER_CONTACT ||
-           readADC(ADC_MUXPOS_AIN0_gc) > THUMB_CONTACT) {}
+    while (readADC(ADC_MUXPOS_AIN1_gc) > POINTER_RELEASE ||
+           readADC(ADC_MUXPOS_AIN0_gc) > THUMB_RELEASE) {}
     LCD_drawString(5, 5, "READY!         ", GREEN, BLACK);
     previousSampleTime = Timer_getMilliseconds();
 
@@ -434,9 +437,10 @@ int main(void)
         previousSampleTime = currentTime;
 
         // Only contact matters, not how hard the ball is squeezed.
-        uint8_t contact[2];
-        contact[0] = readADC(ADC_MUXPOS_AIN1_gc) > POINTER_CONTACT;
-        contact[1] = readADC(ADC_MUXPOS_AIN0_gc) > THUMB_CONTACT;
+        uint16_t pointer = readADC(ADC_MUXPOS_AIN1_gc);
+        uint16_t thumb = readADC(ADC_MUXPOS_AIN0_gc);
+        contact[0] = contact[0] ? pointer > POINTER_RELEASE : pointer >= POINTER_CONTACT;
+        contact[1] = contact[1] ? thumb > THUMB_RELEASE : thumb >= THUMB_CONTACT;
         uint16_t flex = readADC(ADC_MUXPOS_AIN7_gc);
         uint8_t touching = contact[0] || contact[1];
         uint8_t longHold = 0;
@@ -445,7 +449,13 @@ int main(void)
         // Start each timer BEFORE any LCD drawing or IMU reading.
         for (uint8_t i = 0; i < 2; i++)
         {
-            if (!contact[i]) held[i] = 0;
+            if (!contact[i])
+            {
+                // Check the completed contact before clearing its timer.
+                if (held[i] && currentTime - held[i] >= CONTACT_MS) validContact = 1;
+                if (held[i] && currentTime - held[i] >= CATCH_MS && bent && moved) qualified = 1;
+                held[i] = 0;
+            }
             else
             {
                 if (!held[i]) held[i] = currentTime;
@@ -549,8 +559,7 @@ int main(void)
     LCD_drawString(5, 105, "FOR NEW SESSION", YELLOW, BLACK);
     // Release the stop gesture before accepting a new start.
     do { _delay_ms(10); }
-    while (readADC(ADC_MUXPOS_AIN1_gc) > POINTER_CONTACT ||
-           readADC(ADC_MUXPOS_AIN0_gc) > THUMB_CONTACT);
+    while (readADC(ADC_MUXPOS_AIN1_gc) > POINTER_RELEASE ||
+           readADC(ADC_MUXPOS_AIN0_gc) > THUMB_RELEASE);
     }
 }
-
