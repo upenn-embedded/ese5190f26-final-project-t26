@@ -18,7 +18,7 @@
 
 ### 1. Abstract
 
-Our final project is a smart football receiver glove designed to collect data about a player’s hand movement and ball contact during a catch. The glove will use flex sensors to measure finger movement and pressure sensors placed along the fingers and palm to determine where the football makes contact with the hand. The sensor data will be processed by a microcontroller mounted near the wrist, with feedback provided through LEDs and an OLED display. 
+Our final project is a smart football receiver glove designed to collect data about a player’s hand movement and ball contact during a catch. The glove will use flex sensors to measure finger movement and pressure sensors placed along the fingers and palm to determine where the football makes contact with the hand. The sensor data will be processed by a microcontroller mounted near the wrist, with feedback provided through LEDs and an LCD display. 
 
 
 ### 2. Motivation
@@ -51,10 +51,8 @@ Our project focuses specifically on the hand mechanics involved in catching, rat
 **6.1 Definitions, Abbreviations**
 
 FSR - Force Sensitive Resistor
-OLED - Organic Light-Emitting Diode
 MCU – Microcontroller Unit
 IMU – Inertial Measurement Unit
-RGB LED – Red, Green, Blue Light-Emitting Diode
 
 **6.2 Functionality**
 
@@ -70,12 +68,12 @@ RGB LED – Red, Green, Blue Light-Emitting Diode
 ### 7. Bill of Materials (BOM)
 The glove will use an AVR128DB48 Curiosity Nano as the main microcontroller to acquire and process sensor data and control the system outputs. This board was chosen over the ATmega328PB as it has more pins. Four force sensitive resistors (FSR) will measure force at the thumb, index, middle, and ring fingers, while an additional FSR will measure force at the palm. Four flex sensors will measure finger bending, and an IMU will provide hand orientation measurements.
 
-For user feedback, four flat RGB LEDs will provide individual visual feedback for each instrumented finger. A wrist mounted 1.3 inch OLED display will show catch information. The system will be powered by a USB power bank. All these components combined satisfy our hardware and software requirements.
+For user feedback, five green LEDs will provide individual visual feedback for each instrumented finger. A wrist mounted LCD display will show catch information. The system will be powered by a USB power bank. All these components combined satisfy our hardware and software requirements.
 
 [Link to BOM](https://docs.google.com/spreadsheets/d/1_B6uWRneqBXu7FqnM_QbYX6_AaVamgAWyCMd1XTN4fg/edit?usp=sharing)
 
 ### 8. Final Demo Goals
-For the final demonstration, the smart football receiver glove will be worn by one team member, with the glove on one hand and the microcontroller and supporting electronics secured near the wrist. Another team member will throw a football to the person wearing the glove so that we can demonstrate how the flex and pressure sensors respond during actual catching attempts. We will perform multiple trials, including successful catches and drops, as well as throws at different speeds. The sensor data will be processed by the microcontroller, and the LEDs and OLED display will provide feedback from each attempt.
+For the final demonstration, the smart football receiver glove will be worn by one team member, with the glove on one hand and the microcontroller and supporting electronics secured near the wrist. Another team member will throw a football to the person wearing the glove so that we can demonstrate how the flex and pressure sensors respond during actual catching attempts. We will perform multiple trials, including successful catches and drops, as well as throws at different speeds. The sensor data will be processed by the microcontroller, and the LEDs and LCD display will provide feedback from each attempt.
 The main physical constraint for the demonstration will be space. We do not need enough room for long-distance passes, but we will need enough separation between the thrower and receiver to safely throw the football harder or softer and create different catching conditions. The sensors, wiring, and wrist-mounted electronics will also need to be securely attached so that they remain connected and do not interfere with the person’s ability to catch the football.
 
 
@@ -153,7 +151,7 @@ Added code for our fingertip pressure sensors, [flex sensors], and palm pressure
 
 ### Current state of project
 
-We currently have our IMU, OLED display, and one fingertip pressure sensor. We are still waiting for the rest of our components to arrive.
+We currently have our IMU, LCD display, and one fingertip pressure sensor. We are still waiting for the rest of our components to arrive.
 
 We have begun developing the software for our sensors and have successfully observed changes in pressure readings from one fingertip sensor.
 
@@ -161,7 +159,7 @@ We are still in the subsystem development and testing stage, with additional sen
 
 ### Next week's plan
 
-As more of our components arrive, we plan to continue testing the remaining pressure sensors, flex sensors, IMU, and OLED display individually.
+As more of our components arrive, we plan to continue testing the remaining pressure sensors, flex sensors, IMU, and LCD display individually.
 
 Begin testing the pressure sensors with an actual football to see how the readings differ from applying pressure with our fingers.
 
