@@ -271,6 +271,16 @@ To reduce the risk associated with hardware integration, we plan to transfer the
 
 To reduce the risk associated with catch/drop detection, we will conduct repeated catching and dropping experiments, collect sensor readings, and adjust the thresholds based on the measured data. We will also test different finger combinations, grip durations, and hand movements to improve the reliability of the classification algorithm.
 
+![Catch Detection](mvpdemo/catchdetected.jpeg)
+
+![Drop Detection](mvpdemo/dropdetected.jpeg)
+
+![End of Session Summary](mvpdemo/sessionendsummary.jpeg)
+
+![Current Setup](mvpdemo/setup.jpeg)
+
+![Leds During Catch](mvpdemo/ledswithcontact.jpeg)
+
 
 ## Final Report
 
