@@ -19,10 +19,10 @@
 #define COUNTDOWN_X 77
 
 // Preliminary session thresholds (adjust after sensor testing)
-#define POINTER_ON 550
-#define POINTER_OFF 500
-#define THUMB_ON 350
-#define THUMB_OFF 300
+#define CONTACT_DELTA 15
+#define RELEASE_DELTA 8
+#define CATCH_MS 500
+#define MOTION_DEG 10
 #define FLEX_BEND 2450
 #define RELEASE_MS 50
 
@@ -409,6 +409,9 @@ int main(void)
     uint8_t p = 0, t = 0, releasing = 0, stopping = 0;
     uint8_t countdown = 0, line = 0;
     unsigned long releaseStart = 0, stopStart = 0;
+    unsigned long gripStart = 0;
+    uint8_t gripping = 0, moved = 0, flexSeen = 0;
+    int startX = 0, startY = 0, startZ = 0;
     unsigned long lastDisplay = 0, lastIMU = 0;
     int lastX = 32767, lastY = 32767, lastZ = 32767;
     int dx = 0, dy = 0, dz = 0;
@@ -419,6 +422,17 @@ int main(void)
     LCD_drawString(5, 5, "RELEASE BOTH   ", statusColor, BLACK);
     LCD_drawString(5, 20, "ATTEMPTS: 0", WHITE, BLACK);
     LCD_drawString(5, 110, "HOLD BOTH TO END", YELLOW, BLACK);
+    // Keep both FSRs untouched while measuring resting values.
+    wait_ms(1000);
+    uint32_t pointerSum = 0, thumbSum = 0;
+    for (uint8_t i = 0; i < 32; i++)
+    {
+        pointerSum += readADC(ADC_MUXPOS_AIN1_gc);
+        thumbSum += readADC(ADC_MUXPOS_AIN0_gc);
+        _delay_ms(5);
+    }
+    uint16_t pointerBase = pointerSum / 32;
+    uint16_t thumbBase = thumbSum / 32;
     previousSampleTime = Timer_getMilliseconds();
 
     while (1)
@@ -434,8 +448,8 @@ int main(void)
         uint16_t flex = readADC(ADC_MUXPOS_AIN7_gc);
 
         // Separate press and release thresholds prevent flickering.
-        p = p ? pointer > POINTER_OFF : pointer >= POINTER_ON;
-        t = t ? thumb > THUMB_OFF : thumb >= THUMB_ON;
+        p = pointer >= pointerBase + (p ? RELEASE_DELTA : CONTACT_DELTA);
+        t = thumb >= thumbBase + (t ? RELEASE_DELTA : CONTACT_DELTA);
         uint8_t bent = flex <= FLEX_BEND;
 
         // Release both sensors once after calibration.
@@ -483,13 +497,34 @@ int main(void)
                 active = 1;
                 qualified = 0;
                 releasing = 0;
+                gripping = moved = flexSeen = 0;
+                startX = dx; startY = dy; startZ = dz;
             }
 
             if (active)
             {
-                // Both FSRs and flex must agree at least once.
-                // No minimum grip duration is required.
-                if (p && t && bent) qualified = 1;
+                // Both FSRs must remain in contact for 500 ms.
+                if (p && t)
+                {
+                    if (!gripping)
+                    {
+                        gripping = 1;
+                        gripStart = currentTime;
+                        moved = flexSeen = 0;
+                    }
+                    if (bent) flexSeen = 1;
+                    int mx = dx - startX, my = dy - startY, mz = dz - startZ;
+                    if (mx > 180) mx -= 360;
+                    if (mx < -180) mx += 360;
+                    if (mz > 180) mz -= 360;
+                    if (mz < -180) mz += 360;
+                    if (mx >= MOTION_DEG || mx <= -MOTION_DEG ||
+                        my >= MOTION_DEG || my <= -MOTION_DEG ||
+                        mz >= MOTION_DEG || mz <= -MOTION_DEG) moved = 1;
+                    if (currentTime - gripStart >= CATCH_MS && flexSeen && moved)
+                        qualified = 1;
+                }
+                else gripping = 0;
 
                 // Count once, after both FSRs are released.
                 if (!p && !t)
@@ -587,7 +622,7 @@ int main(void)
     LCD_drawString(5, 105, "FOR NEW SESSION", YELLOW, BLACK);
     // Release the stop gesture before accepting a new start.
     do { _delay_ms(10); }
-    while (readADC(ADC_MUXPOS_AIN1_gc) > POINTER_OFF ||
-           readADC(ADC_MUXPOS_AIN0_gc) > THUMB_OFF);
+    while (readADC(ADC_MUXPOS_AIN1_gc) >= pointerBase + RELEASE_DELTA ||
+           readADC(ADC_MUXPOS_AIN0_gc) >= thumbBase + RELEASE_DELTA);
     }
 }
