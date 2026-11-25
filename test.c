@@ -19,12 +19,11 @@
 #define COUNTDOWN_X 77
 
 // Preliminary session thresholds (adjust after sensor testing)
-#define POINTER_ON 650
-#define POINTER_OFF 550
-#define THUMB_ON 500
-#define THUMB_OFF 350
-#define FLEX_BEND 2200
-#define CATCH_MS 250
+#define POINTER_ON 550
+#define POINTER_OFF 500
+#define THUMB_ON 350
+#define THUMB_OFF 300
+#define FLEX_BEND 2450
 #define RELEASE_MS 100
 
 // WAIT FUNCTION
@@ -393,7 +392,7 @@ int main(void)
     LCD_drawString(5, 105, buffer, WHITE, BLACK);
 
     sprintf(buffer, "Z: %d deg", zGlobal - zReference);
-    LCD_drawString(5, 120, buffer, WHITE, BLACK);
+    LCD_drawString(5, 119, buffer, WHITE, BLACK);
 
     wait_ms(1000);
 
@@ -404,132 +403,178 @@ int main(void)
     uint8_t oldSample = ADC0.SAMPCTRL;
     ADC0.SAMPCTRL = 10;
 
+    // ACTIVE SESSION
     uint16_t caught = 0, dropped = 0;
     uint8_t armed = 0, active = 0, qualified = 0;
-    uint8_t p = 0, t = 0, gripping = 0, releasing = 0, stopping = 0;
-    unsigned long gripStart = 0, releaseStart = 0, stopStart = 0;
+    uint8_t p = 0, t = 0, releasing = 0, stopping = 0;
+    uint8_t countdown = 0, line = 0;
+    unsigned long releaseStart = 0, stopStart = 0;
     unsigned long lastDisplay = 0;
-    int dx = 0, dy = 0, dz = 0, ex = 0, ey = 0, ez = 0;
-    uint8_t displayPending = 0, lastCaught = 0;
-    int savedX = 0, savedY = 0, savedZ = 0;
-    uint8_t line = 0;
+    int dx = 0, dy = 0, dz = 0;
+    char *status = "READY!         ";
+    uint16_t statusColor = GREEN;
 
     LCD_setScreen(BLACK);
-    LCD_drawString(5, 5, "READY!", GREEN, BLACK);
+    LCD_drawString(5, 5, status, statusColor, BLACK);
     LCD_drawString(5, 20, "ATTEMPTS: 0", WHITE, BLACK);
-    LCD_drawString(5, 110, "HOLD POINTER TO END", YELLOW, BLACK);
+    LCD_drawString(5, 110, "HOLD BOTH TO END", YELLOW, BLACK);
     previousSampleTime = Timer_getMilliseconds();
 
     while (1)
     {
-        // Continue the original FIFO integration.
-        do
-        {
-            fifoResult = IMU_readGyroFIFO(&gzRaw);
-            if (fifoResult == 1)
-                yaw += ((float)gzRaw - gyroBiasRaw) * 0.00875f / 104.0f;
-        } while (fifoResult > 0);
-
         currentTime = Timer_getMilliseconds();
-        if (currentTime - previousSampleTime < SAMPLE_TIME) continue;
-        previousSampleTime = currentTime;
-        if (fifoResult < 0 || !IMU_getAngles(&xAngle, &yAngle, &unusedRate))
+        if (currentTime - previousSampleTime < SAMPLE_TIME)
             continue;
-        dx = xAngle - xReference;
-        if (dx > 180) dx -= 360;
-        if (dx < -180) dx += 360;
-        dy = yAngle - yReference;
-        float rz = yaw - zReference;
-        while (rz > 180.0f) rz -= 360.0f;
-        while (rz < -180.0f) rz += 360.0f;
-        dz = (int)rz;
+        previousSampleTime = currentTime;
 
+        // Read only the three connected sensors.
         uint16_t pointer = readADC(ADC_MUXPOS_AIN1_gc);
         uint16_t thumb = readADC(ADC_MUXPOS_AIN0_gc);
         uint16_t flex = readADC(ADC_MUXPOS_AIN7_gc);
+
+        // Separate press and release thresholds prevent flickering.
         p = p ? pointer > POINTER_OFF : pointer >= POINTER_ON;
         t = t ? thumb > THUMB_OFF : thumb >= THUMB_ON;
         uint8_t bent = flex <= FLEX_BEND;
 
-        if (!armed && !p && !t) armed = 1;
+        // Release both sensors once after calibration.
+        if (!p && !t) armed = 1;
+
+        // END SESSION: both FSRs held continuously for 3 seconds.
+        // Independent of flex and IMU readings.
+        if (armed && p && t)
+        {
+            if (!stopping)
+            {
+                stopping = 1;
+                stopStart = currentTime;
+            }
+            unsigned long held = currentTime - stopStart;
+            if (held >= HOLD_TIME) break;
+            uint8_t remaining = 3 - held / 1000;
+            if (remaining != countdown)
+            {
+                countdown = remaining;
+                snprintf(buffer, sizeof(buffer), "END IN %u SEC    ",
+                         (unsigned)countdown);
+                LCD_drawString(5, 110, buffer, YELLOW, BLACK);
+            }
+        }
+        else
+        {
+            stopping = 0;
+            if (countdown)
+            {
+                countdown = 0;
+                LCD_drawString(5, 110, "HOLD BOTH TO END", YELLOW, BLACK);
+            }
+        }
+
+        // CATCH / DROP DETECTION
         if (armed)
         {
-            // Pointer-only hold uses the same three-second gesture as start.
-            if (p)
-            {
-                if (!stopping) { stopping = 1; stopStart = currentTime; }
-                if (currentTime - stopStart >= HOLD_TIME) break;
-            }
-            else stopping = 0;
-
             if (!active && (p || t))
             {
-                active = 1; qualified = 0; gripping = 0; releasing = 0;
-                ex = dx; ey = dy; ez = dz;
+                active = 1;
+                qualified = 0;
+                releasing = 0;
             }
+
             if (active)
             {
-                // Flex is required, together with at least one fingertip FSR.
-                if ((p || t) && bent)
-                {
-                    if (!gripping) { gripping = 1; gripStart = currentTime; }
-                    if (!qualified && currentTime - gripStart >= CATCH_MS)
-                    {
-                        qualified = 1; ex = dx; ey = dy; ez = dz;
-                    }
-                }
-                else gripping = 0;
-                if (!qualified && (p || t)) { ex = dx; ey = dy; ez = dz; }
+                // Both FSRs and flex must agree at least once.
+                // No minimum grip duration is required.
+                if (p && t && bent) qualified = 1;
+
+                // Count once, after both FSRs are released.
                 if (!p && !t)
                 {
-                    if (!releasing) { releasing = 1; releaseStart = currentTime; }
+                    if (!releasing)
+                    {
+                        releasing = 1;
+                        releaseStart = currentTime;
+                    }
                     if (currentTime - releaseStart >= RELEASE_MS)
                     {
-                        if (qualified) caught++; else dropped++;
-                        lastCaught = qualified; displayPending = 1;
-                        savedX = ex; savedY = ey; savedZ = ez;
-                        active = 0; releasing = 0;
+                        if (qualified)
+                        {
+                            caught++;
+                            status = "CATCH DETECTED!";
+                            statusColor = GREEN;
+                        }
+                        else
+                        {
+                            dropped++;
+                            status = "DROP DETECTED! ";
+                            statusColor = RED;
+                        }
+                        active = 0;
+                        releasing = 0;
                     }
                 }
                 else releasing = 0;
             }
         }
 
-        // Only redraw one line per display interval to reduce LCD overhead.
+        // Continue IMU orientation without blocking catch detection
+        // when a transaction returns an error.
+        for (uint8_t n = 0; n < 16; n++)
+        {
+            fifoResult = IMU_readGyroFIFO(&gzRaw);
+            if (fifoResult == 1)
+                yaw += ((float)gzRaw - gyroBiasRaw) * 0.00875f / 104.0f;
+            if (fifoResult <= 0) break;
+        }
+        if (fifoResult >= 0 && IMU_getAngles(&xAngle, &yAngle, &unusedRate))
+        {
+            dx = xAngle - xReference;
+            if (dx > 180) dx -= 360;
+            if (dx < -180) dx += 360;
+            dy = yAngle - yReference;
+            float rz = yaw - zReference;
+            while (rz > 180.0f) rz -= 360.0f;
+            while (rz < -180.0f) rz += 360.0f;
+            dz = (int)rz;
+        }
+
+        // Update one LCD line at a time. No clearing on catch/drop.
         if (currentTime - lastDisplay >= 100)
         {
             lastDisplay = currentTime;
-            if (displayPending && line == 0)
-                LCD_drawString(5, 5, lastCaught ? "CATCH DETECTED! " : "DROP DETECTED!  ", lastCaught ? GREEN : RED, BLACK);
-            else if (line == 1)
+            switch (line)
             {
-                snprintf(buffer, sizeof(buffer), "ATTEMPTS: %5u", (unsigned)(caught+dropped));
-                LCD_drawString(5, 20, buffer, WHITE, BLACK);
-            }
-            else if (line == 2 && (caught || dropped))
-            {
-                snprintf(buffer, sizeof(buffer), "X:%+4d Y:%+4d", savedX, savedY);
-                LCD_drawString(5, 35, buffer, WHITE, BLACK);
-            }
-            else if (line == 3 && (caught || dropped))
-            {
-                snprintf(buffer, sizeof(buffer), "Z:%+4d DEG", savedZ);
-                LCD_drawString(5, 50, buffer, WHITE, BLACK);
-            }
-            else if (line == 4)
-            {
-                snprintf(buffer, sizeof(buffer), "P:%4u T:%4u", pointer, thumb);
-                LCD_drawString(5, 70, buffer, WHITE, BLACK);
-            }
-            else if (line == 5)
-            {
-                snprintf(buffer, sizeof(buffer), "F:%4u %s", flex, armed ? "READY" : "WAIT ");
-                LCD_drawString(5, 85, buffer, YELLOW, BLACK);
+                case 0:
+                    LCD_drawString(5, 5, armed ? status : "RELEASE BOTH   ",
+                                   statusColor, BLACK);
+                    break;
+                case 1:
+                    snprintf(buffer, sizeof(buffer), "ATTEMPTS: %5u",
+                             (unsigned)(caught + dropped));
+                    LCD_drawString(5, 20, buffer, WHITE, BLACK);
+                    break;
+                case 2:
+                    snprintf(buffer, sizeof(buffer), "X:%+4d Y:%+4d", dx, dy);
+                    LCD_drawString(5, 35, buffer, WHITE, BLACK);
+                    break;
+                case 3:
+                    snprintf(buffer, sizeof(buffer), "Z:%+4d DEG", dz);
+                    LCD_drawString(5, 50, buffer, WHITE, BLACK);
+                    break;
+                case 4:
+                    snprintf(buffer, sizeof(buffer), "P:%4u T:%4u", pointer, thumb);
+                    LCD_drawString(5, 70, buffer, WHITE, BLACK);
+                    break;
+                case 5:
+                    snprintf(buffer, sizeof(buffer), "F:%4u %s", flex,
+                             bent ? "BENT    " : "STRAIGHT");
+                    LCD_drawString(5, 85, buffer, YELLOW, BLACK);
+                    break;
             }
             line = (line + 1) % 6;
         }
     }
 
+    // The unfinished attempt used to end the session is not counted.
     ADC0.SAMPCTRL = oldSample;
     LCD_setScreen(BLACK);
     LCD_drawString(5, 5, "SESSION ENDED", CYAN, BLACK);
@@ -542,8 +587,8 @@ int main(void)
     LCD_drawString(5, 90, "PRESS POINTER 3 SEC", YELLOW, BLACK);
     LCD_drawString(5, 105, "FOR NEW SESSION", YELLOW, BLACK);
     // Release the stop gesture before accepting a new start.
-    do { Fingertip_update(); _delay_ms(10); }
-    while (Fingertip_isContact(POINTER_FINGER));
+    do { _delay_ms(10); }
+    while (readADC(ADC_MUXPOS_AIN1_gc) > POINTER_OFF ||
+           readADC(ADC_MUXPOS_AIN0_gc) > THUMB_OFF);
     }
 }
-
