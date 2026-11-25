@@ -26,7 +26,6 @@
 #define THUMB_RELEASE 300
 #define FLEX_BEND 2450
 #define RELEASE_MS 100
-#define CONTACT_MS 100
 #define CATCH_MS 500
 #define MOTION_DEG 10
 #define DISPLAY_MS 50
@@ -410,12 +409,11 @@ int main(void)
 
     // ACTIVE SESSION
     uint16_t caught = 0, dropped = 0;
-    unsigned long held[2] = {0, 0};
     unsigned long released = 0, bothHeld = 0, lastDisplay = 0;
-    uint8_t active = 0, validContact = 0, qualified = 0;
-    uint8_t bent = 0, moved = 0;
+    uint8_t active = 0, qualified = 0;
     uint8_t contact[2] = {0, 0};
     int dx = 0, dy = 0, dz = 0;
+    int shownX = 999, shownY = 999, shownZ = 999;
 
     LCD_setScreen(BLACK);
     LCD_drawString(5, 5, "RELEASE BOTH   ", YELLOW, BLACK);
@@ -443,35 +441,16 @@ int main(void)
         contact[1] = contact[1] ? thumb > THUMB_RELEASE : thumb >= THUMB_CONTACT;
         uint16_t flex = readADC(ADC_MUXPOS_AIN7_gc);
         uint8_t touching = contact[0] || contact[1];
-        uint8_t longHold = 0;
         uint8_t newAttempt = 0;
-
-        // Start each timer BEFORE any LCD drawing or IMU reading.
-        for (uint8_t i = 0; i < 2; i++)
-        {
-            if (!contact[i])
-            {
-                // Check the completed contact before clearing its timer.
-                if (held[i] && currentTime - held[i] >= CONTACT_MS) validContact = 1;
-                if (held[i] && currentTime - held[i] >= CATCH_MS && bent && moved) qualified = 1;
-                held[i] = 0;
-            }
-            else
-            {
-                if (!held[i]) held[i] = currentTime;
-                if (currentTime - held[i] >= CONTACT_MS) validContact = 1;
-                if (currentTime - held[i] >= CATCH_MS) longHold = 1;
-            }
-        }
 
         if (touching && !active)
         {
             active = 1;
-            bent = moved = qualified = 0;
+            qualified = 0;
             newAttempt = 1;
         }
 
-        // Both FSRs held together for three seconds ends the session.
+        // One shared timer: both FSRs must remain in contact.
         if (contact[0] && contact[1])
         {
             if (!bothHeld) bothHeld = currentTime;
@@ -502,33 +481,33 @@ int main(void)
 
         if (touching)
         {
-            if (released) bent = moved = 0;
             released = 0;
-            if (flex <= FLEX_BEND) bent = 1;
-            if (imuOK && (abs(dx) >= MOTION_DEG || abs(dy) >= MOTION_DEG ||
-                          abs(dz) >= MOTION_DEG)) moved = 1;
-            if (longHold && bent && moved) qualified = 1;
+
+            // All three conditions must be true in the same sample.
+            if (contact[0] && contact[1] &&
+                currentTime - bothHeld >= CATCH_MS &&
+                flex <= FLEX_BEND && imuOK &&
+                (abs(dx) >= MOTION_DEG || abs(dy) >= MOTION_DEG ||
+                 abs(dz) >= MOTION_DEG))
+                qualified = 1;
         }
         else if (active)
         {
             if (!released) released = currentTime;
             if (currentTime - released >= RELEASE_MS)
             {
-                if (qualified || validContact)
-                {
-                    if (qualified) caught++;
-                    else dropped++;
-                    LCD_drawString(5, 5, qualified ? "CATCH DETECTED!" : "DROP DETECTED! ",
-                                   qualified ? GREEN : RED, BLACK);
-                    snprintf(buffer, sizeof(buffer), "ATTEMPTS: %u", (unsigned)(caught + dropped));
-                    LCD_drawString(5, 20, buffer, WHITE, BLACK);
-                    snprintf(buffer, sizeof(buffer), "CAUGHT: %u", (unsigned)caught);
-                    LCD_drawString(5, 65, buffer, GREEN, BLACK);
-                    snprintf(buffer, sizeof(buffer), "DROPPED: %u", (unsigned)dropped);
-                    LCD_drawString(5, 80, buffer, RED, BLACK);
-                }
-                else LCD_drawString(5, 5, "READY!         ", GREEN, BLACK);
-                active = validContact = qualified = 0;
+                // Every detected attempt is either a catch or a drop.
+                if (qualified) caught++;
+                else dropped++;
+                LCD_drawString(5, 5, qualified ? "CATCH DETECTED!" : "DROP DETECTED! ",
+                               qualified ? GREEN : RED, BLACK);
+                snprintf(buffer, sizeof(buffer), "ATTEMPTS: %u", (unsigned)(caught + dropped));
+                LCD_drawString(5, 20, buffer, WHITE, BLACK);
+                snprintf(buffer, sizeof(buffer), "CAUGHT: %u", (unsigned)caught);
+                LCD_drawString(5, 65, buffer, GREEN, BLACK);
+                snprintf(buffer, sizeof(buffer), "DROPPED: %u", (unsigned)dropped);
+                LCD_drawString(5, 80, buffer, RED, BLACK);
+                active = qualified = 0;
                 released = 0;
             }
         }
@@ -538,10 +517,18 @@ int main(void)
         if (currentTime - lastDisplay >= DISPLAY_MS)
         {
             lastDisplay = currentTime;
-            snprintf(buffer, sizeof(buffer), "X:%+4d Y:%+4d", dx, dy);
-            LCD_drawString(5, 35, buffer, WHITE, BLACK);
-            snprintf(buffer, sizeof(buffer), "Z:%+4d DEG", dz);
-            LCD_drawString(5, 50, buffer, WHITE, BLACK);
+            if (dx != shownX || dy != shownY)
+            {
+                snprintf(buffer, sizeof(buffer), "X:%+4d Y:%+4d", dx, dy);
+                LCD_drawString(5, 35, buffer, WHITE, BLACK);
+                shownX = dx; shownY = dy;
+            }
+            if (dz != shownZ)
+            {
+                snprintf(buffer, sizeof(buffer), "Z:%+4d DEG", dz);
+                LCD_drawString(5, 50, buffer, WHITE, BLACK);
+                shownZ = dz;
+            }
         }
     }
 
