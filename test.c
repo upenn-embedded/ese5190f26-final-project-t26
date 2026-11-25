@@ -27,7 +27,7 @@
 #define RELEASE_MS 100
 #define CONTACT_MS 100
 #define MOTION_DEG 10
-#define DISPLAY_MS 50
+#define DISPLAY_MS 20
 
 // WAIT FUNCTION
 
@@ -415,6 +415,7 @@ int main(void)
     unsigned long lastDisplay = 0;
     int dx = 0, dy = 0, dz = 0;
     uint8_t line = 0;
+    int shownX = 32767, shownY = 32767, shownZ = 32767;
 
     LCD_setScreen(BLACK);
     LCD_drawString(5, 5, "RELEASE BOTH   ", YELLOW, BLACK);
@@ -552,13 +553,19 @@ int main(void)
             lastDisplay = currentTime;
             if (line == 0)
             {
-                snprintf(buffer, sizeof(buffer), "X:%+4d Y:%+4d", dx, dy);
-                LCD_drawString(5, 35, buffer, WHITE, BLACK);
+                if (dx != shownX || dy != shownY)
+                {
+                    snprintf(buffer, sizeof(buffer), "X:%+4d Y:%+4d", dx, dy);
+                    LCD_drawString(5, 35, buffer, WHITE, BLACK);
+                    shownX = dx;
+                    shownY = dy;
+                }
             }
-            else
+            else if (dz != shownZ)
             {
                 snprintf(buffer, sizeof(buffer), "Z:%+4d DEG", dz);
                 LCD_drawString(5, 50, buffer, WHITE, BLACK);
+                shownZ = dz;
             }
             line ^= 1;
         }
