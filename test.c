@@ -19,11 +19,13 @@
 #define COUNTDOWN_X 77
 
 // Preliminary session thresholds (adjust after sensor testing)
-#define CONTACT_DELTA 15
-#define RELEASE_DELTA 8
+#define POINTER_ON 520
+#define POINTER_OFF 500
+#define THUMB_ON 320
+#define THUMB_OFF 300
+#define FLEX_BEND 2000
 #define CATCH_MS 500
-#define MOTION_DEG 10
-#define FLEX_BEND 2450
+#define MOTION_DEG 3
 #define RELEASE_MS 50
 
 // WAIT FUNCTION
@@ -408,12 +410,10 @@ int main(void)
     uint8_t armed = 0, active = 0, qualified = 0;
     uint8_t p = 0, t = 0, releasing = 0, stopping = 0;
     uint8_t countdown = 0, line = 0;
-    unsigned long releaseStart = 0, stopStart = 0;
-    unsigned long gripStart = 0;
-    uint8_t gripping = 0, moved = 0, flexSeen = 0;
+    uint8_t grip = 0, bentSeen = 0, moved = 0;
     int startX = 0, startY = 0, startZ = 0;
-    unsigned long lastDisplay = 0, lastIMU = 0;
-    int lastX = 32767, lastY = 32767, lastZ = 32767;
+    unsigned long releaseStart = 0, stopStart = 0;
+    unsigned long lastDisplay = 0;
     int dx = 0, dy = 0, dz = 0;
     char *status = "READY!         ";
     uint16_t statusColor = GREEN;
@@ -422,23 +422,12 @@ int main(void)
     LCD_drawString(5, 5, "RELEASE BOTH   ", statusColor, BLACK);
     LCD_drawString(5, 20, "ATTEMPTS: 0", WHITE, BLACK);
     LCD_drawString(5, 110, "HOLD BOTH TO END", YELLOW, BLACK);
-    // Keep both FSRs untouched while measuring resting values.
-    wait_ms(1000);
-    uint32_t pointerSum = 0, thumbSum = 0;
-    for (uint8_t i = 0; i < 32; i++)
-    {
-        pointerSum += readADC(ADC_MUXPOS_AIN1_gc);
-        thumbSum += readADC(ADC_MUXPOS_AIN0_gc);
-        _delay_ms(5);
-    }
-    uint16_t pointerBase = pointerSum / 32;
-    uint16_t thumbBase = thumbSum / 32;
     previousSampleTime = Timer_getMilliseconds();
 
     while (1)
     {
         currentTime = Timer_getMilliseconds();
-        if (currentTime - previousSampleTime < 5)
+        if (currentTime - previousSampleTime < SAMPLE_TIME)
             continue;
         previousSampleTime = currentTime;
 
@@ -448,8 +437,8 @@ int main(void)
         uint16_t flex = readADC(ADC_MUXPOS_AIN7_gc);
 
         // Separate press and release thresholds prevent flickering.
-        p = pointer >= pointerBase + (p ? RELEASE_DELTA : CONTACT_DELTA);
-        t = thumb >= thumbBase + (t ? RELEASE_DELTA : CONTACT_DELTA);
+        p = p ? pointer > POINTER_OFF : pointer >= POINTER_ON;
+        t = t ? thumb > THUMB_OFF : thumb >= THUMB_ON;
         uint8_t bent = flex <= FLEX_BEND;
 
         // Release both sensors once after calibration.
@@ -496,35 +485,17 @@ int main(void)
             {
                 active = 1;
                 qualified = 0;
-                releasing = 0;
-                gripping = moved = flexSeen = 0;
+                grip = bentSeen = moved = 0;
                 startX = dx; startY = dy; startZ = dz;
+                releasing = 0;
             }
 
             if (active)
             {
-                // Both FSRs must remain in contact for 500 ms.
-                if (p && t)
-                {
-                    if (!gripping)
-                    {
-                        gripping = 1;
-                        gripStart = currentTime;
-                        moved = flexSeen = 0;
-                    }
-                    if (bent) flexSeen = 1;
-                    int mx = dx - startX, my = dy - startY, mz = dz - startZ;
-                    if (mx > 180) mx -= 360;
-                    if (mx < -180) mx += 360;
-                    if (mz > 180) mz -= 360;
-                    if (mz < -180) mz += 360;
-                    if (mx >= MOTION_DEG || mx <= -MOTION_DEG ||
-                        my >= MOTION_DEG || my <= -MOTION_DEG ||
-                        mz >= MOTION_DEG || mz <= -MOTION_DEG) moved = 1;
-                    if (currentTime - gripStart >= CATCH_MS && flexSeen && moved)
-                        qualified = 1;
-                }
-                else gripping = 0;
+                // Both FSRs held for 500 ms, with bend and movement.
+                if (p && t && currentTime - stopStart >= CATCH_MS) grip = 1;
+                if ((p || t) && bent) bentSeen = 1;
+                if ((p || t) && grip && bentSeen && moved) qualified = 1;
 
                 // Count once, after both FSRs are released.
                 if (!p && !t)
@@ -550,8 +521,6 @@ int main(void)
                         }
                         active = 0;
                         releasing = 0;
-
-                        // Show the result immediately instead of waiting for LCD rotation.
                         LCD_drawString(5, 5, status, statusColor, BLACK);
                         snprintf(buffer, sizeof(buffer), "ATTEMPTS: %5u",
                                  (unsigned)(caught + dropped));
@@ -564,45 +533,47 @@ int main(void)
 
         // Continue IMU orientation without blocking catch detection
         // when a transaction returns an error.
-        if (currentTime - lastIMU >= 50)
+        for (uint8_t n = 0; n < 16; n++)
         {
-            lastIMU = currentTime;
-            for (uint8_t n = 0; n < 16; n++)
+            fifoResult = IMU_readGyroFIFO(&gzRaw);
+            if (fifoResult == 1)
+                yaw += ((float)gzRaw - gyroBiasRaw) * 0.00875f / 104.0f;
+            if (fifoResult <= 0) break;
+        }
+        if (fifoResult >= 0 && IMU_getAngles(&xAngle, &yAngle, &unusedRate))
+        {
+            dx = xAngle - xReference;
+            if (dx > 180) dx -= 360;
+            if (dx < -180) dx += 360;
+            dy = yAngle - yReference;
+            float rz = yaw - zReference;
+            while (rz > 180.0f) rz -= 360.0f;
+            while (rz < -180.0f) rz += 360.0f;
+            dz = (int)rz;
+            if (active && (p || t))
             {
-                fifoResult = IMU_readGyroFIFO(&gzRaw);
-                if (fifoResult == 1)
-                    yaw += ((float)gzRaw - gyroBiasRaw) * 0.00875f / 104.0f;
-                if (fifoResult <= 0) break;
-            }
-            if (fifoResult >= 0 && IMU_getAngles(&xAngle, &yAngle, &unusedRate))
-            {
-                dx = xAngle - xReference;
-                if (dx > 180) dx -= 360;
-                if (dx < -180) dx += 360;
-                dy = yAngle - yReference;
-                float rz = yaw - zReference;
-                while (rz > 180.0f) rz -= 360.0f;
-                while (rz < -180.0f) rz += 360.0f;
-                dz = (int)rz;
+                if (dx - startX >= MOTION_DEG || startX - dx >= MOTION_DEG ||
+                    dy - startY >= MOTION_DEG || startY - dy >= MOTION_DEG ||
+                    dz - startZ >= MOTION_DEG || startZ - dz >= MOTION_DEG)
+                    moved = 1;
+                if (grip && bentSeen && moved) qualified = 1;
             }
         }
 
         // Update one LCD line at a time. No clearing on catch/drop.
-        if (currentTime - lastDisplay >= 20)
+        if (currentTime - lastDisplay >= 50)
         {
             lastDisplay = currentTime;
-            if (line == 0 && (dx != lastX || dy != lastY))
+            switch (line)
             {
-                snprintf(buffer, sizeof(buffer), "X:%+4d Y:%+4d", dx, dy);
-                LCD_drawString(5, 35, buffer, WHITE, BLACK);
-                lastX = dx;
-                lastY = dy;
-            }
-            else if (line == 1 && dz != lastZ)
-            {
-                snprintf(buffer, sizeof(buffer), "Z:%+4d DEG", dz);
-                LCD_drawString(5, 50, buffer, WHITE, BLACK);
-                lastZ = dz;
+                case 0:
+                    snprintf(buffer, sizeof(buffer), "X:%+4d Y:%+4d", dx, dy);
+                    LCD_drawString(5, 35, buffer, WHITE, BLACK);
+                    break;
+                case 1:
+                    snprintf(buffer, sizeof(buffer), "Z:%+4d DEG", dz);
+                    LCD_drawString(5, 50, buffer, WHITE, BLACK);
+                    break;
             }
             line = (line + 1) % 2;
         }
@@ -622,7 +593,7 @@ int main(void)
     LCD_drawString(5, 105, "FOR NEW SESSION", YELLOW, BLACK);
     // Release the stop gesture before accepting a new start.
     do { _delay_ms(10); }
-    while (readADC(ADC_MUXPOS_AIN1_gc) >= pointerBase + RELEASE_DELTA ||
-           readADC(ADC_MUXPOS_AIN0_gc) >= thumbBase + RELEASE_DELTA);
+    while (readADC(ADC_MUXPOS_AIN1_gc) > POINTER_OFF ||
+           readADC(ADC_MUXPOS_AIN0_gc) > THUMB_OFF);
     }
 }
