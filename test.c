@@ -24,7 +24,7 @@
 #define THUMB_ON 350
 #define THUMB_OFF 300
 #define FLEX_BEND 2450
-#define RELEASE_MS 100
+#define RELEASE_MS 50
 
 // WAIT FUNCTION
 
@@ -409,13 +409,14 @@ int main(void)
     uint8_t p = 0, t = 0, releasing = 0, stopping = 0;
     uint8_t countdown = 0, line = 0;
     unsigned long releaseStart = 0, stopStart = 0;
-    unsigned long lastDisplay = 0;
+    unsigned long lastDisplay = 0, lastIMU = 0;
+    int lastX = 32767, lastY = 32767, lastZ = 32767;
     int dx = 0, dy = 0, dz = 0;
     char *status = "READY!         ";
     uint16_t statusColor = GREEN;
 
     LCD_setScreen(BLACK);
-    LCD_drawString(5, 5, status, statusColor, BLACK);
+    LCD_drawString(5, 5, "RELEASE BOTH   ", statusColor, BLACK);
     LCD_drawString(5, 20, "ATTEMPTS: 0", WHITE, BLACK);
     LCD_drawString(5, 110, "HOLD BOTH TO END", YELLOW, BLACK);
     previousSampleTime = Timer_getMilliseconds();
@@ -423,7 +424,7 @@ int main(void)
     while (1)
     {
         currentTime = Timer_getMilliseconds();
-        if (currentTime - previousSampleTime < SAMPLE_TIME)
+        if (currentTime - previousSampleTime < 5)
             continue;
         previousSampleTime = currentTime;
 
@@ -438,7 +439,11 @@ int main(void)
         uint8_t bent = flex <= FLEX_BEND;
 
         // Release both sensors once after calibration.
-        if (!p && !t) armed = 1;
+        if (!armed && !p && !t)
+        {
+            armed = 1;
+            LCD_drawString(5, 5, status, statusColor, BLACK);
+        }
 
         // END SESSION: both FSRs held continuously for 3 seconds.
         // Independent of flex and IMU readings.
@@ -510,6 +515,12 @@ int main(void)
                         }
                         active = 0;
                         releasing = 0;
+
+                        // Show the result immediately instead of waiting for LCD rotation.
+                        LCD_drawString(5, 5, status, statusColor, BLACK);
+                        snprintf(buffer, sizeof(buffer), "ATTEMPTS: %5u",
+                                 (unsigned)(caught + dropped));
+                        LCD_drawString(5, 20, buffer, WHITE, BLACK);
                     }
                 }
                 else releasing = 0;
@@ -518,50 +529,47 @@ int main(void)
 
         // Continue IMU orientation without blocking catch detection
         // when a transaction returns an error.
-        for (uint8_t n = 0; n < 16; n++)
+        if (currentTime - lastIMU >= 50)
         {
-            fifoResult = IMU_readGyroFIFO(&gzRaw);
-            if (fifoResult == 1)
-                yaw += ((float)gzRaw - gyroBiasRaw) * 0.00875f / 104.0f;
-            if (fifoResult <= 0) break;
-        }
-        if (fifoResult >= 0 && IMU_getAngles(&xAngle, &yAngle, &unusedRate))
-        {
-            dx = xAngle - xReference;
-            if (dx > 180) dx -= 360;
-            if (dx < -180) dx += 360;
-            dy = yAngle - yReference;
-            float rz = yaw - zReference;
-            while (rz > 180.0f) rz -= 360.0f;
-            while (rz < -180.0f) rz += 360.0f;
-            dz = (int)rz;
+            lastIMU = currentTime;
+            for (uint8_t n = 0; n < 16; n++)
+            {
+                fifoResult = IMU_readGyroFIFO(&gzRaw);
+                if (fifoResult == 1)
+                    yaw += ((float)gzRaw - gyroBiasRaw) * 0.00875f / 104.0f;
+                if (fifoResult <= 0) break;
+            }
+            if (fifoResult >= 0 && IMU_getAngles(&xAngle, &yAngle, &unusedRate))
+            {
+                dx = xAngle - xReference;
+                if (dx > 180) dx -= 360;
+                if (dx < -180) dx += 360;
+                dy = yAngle - yReference;
+                float rz = yaw - zReference;
+                while (rz > 180.0f) rz -= 360.0f;
+                while (rz < -180.0f) rz += 360.0f;
+                dz = (int)rz;
+            }
         }
 
         // Update one LCD line at a time. No clearing on catch/drop.
-        if (currentTime - lastDisplay >= 25)
+        if (currentTime - lastDisplay >= 20)
         {
             lastDisplay = currentTime;
-            switch (line)
+            if (line == 0 && (dx != lastX || dy != lastY))
             {
-                case 0:
-                    LCD_drawString(5, 5, armed ? status : "RELEASE BOTH   ",
-                                   statusColor, BLACK);
-                    break;
-                case 1:
-                    snprintf(buffer, sizeof(buffer), "ATTEMPTS: %5u",
-                             (unsigned)(caught + dropped));
-                    LCD_drawString(5, 20, buffer, WHITE, BLACK);
-                    break;
-                case 2:
-                    snprintf(buffer, sizeof(buffer), "X:%+4d Y:%+4d", dx, dy);
-                    LCD_drawString(5, 35, buffer, WHITE, BLACK);
-                    break;
-                case 3:
-                    snprintf(buffer, sizeof(buffer), "Z:%+4d DEG", dz);
-                    LCD_drawString(5, 50, buffer, WHITE, BLACK);
-                    break;
+                snprintf(buffer, sizeof(buffer), "X:%+4d Y:%+4d", dx, dy);
+                LCD_drawString(5, 35, buffer, WHITE, BLACK);
+                lastX = dx;
+                lastY = dy;
             }
-            line = (line + 1) % 4;
+            else if (line == 1 && dz != lastZ)
+            {
+                snprintf(buffer, sizeof(buffer), "Z:%+4d DEG", dz);
+                LCD_drawString(5, 50, buffer, WHITE, BLACK);
+                lastZ = dz;
+            }
+            line = (line + 1) % 2;
         }
     }
 
