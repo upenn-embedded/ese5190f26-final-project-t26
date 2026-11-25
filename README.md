@@ -279,6 +279,7 @@ To reduce the risk associated with catch/drop detection, we will conduct repeate
 
 ![Leds During Catch](mvpdemo/ledswithcontact.jpeg)
 
+*Updated Block Diagram
 
 ## Final Report
 
