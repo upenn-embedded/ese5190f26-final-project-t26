@@ -235,7 +235,7 @@ A catch is recorded when both fingertip sensors meet the grip duration requireme
 
 Software Requirements Specification (SRS) Validation
 
-SRS-01	Partially met The remaining three fingertip FSRs need to be integrated. The programmed sampling interval is 10 ms, but actual timing still needs to be validated.
+SRS-01	Partially met The remaining three fingertip FSRs need to be integrated. The programmed sampling interval is 100 ms, but actual timing still needs to be validated.
 SRS-02	Partially met Contact detection must be extended to the remaining fingers.
 SRS-03	Partially met Three additional LEDs must be integrated. 
 SRS-04	Fully met Actual sampling timing still needs verification.
