@@ -23,6 +23,8 @@
 #define POINTER_OFF 500
 #define THUMB_ON 320
 #define THUMB_OFF 300
+#define PALM_ON 500
+#define PALM_OFF 450
 #define FLEX_BEND 2000
 #define CATCH_MS 600
 #define MOTION_DEG 3
@@ -437,6 +439,7 @@ int main(void)
     uint8_t p = 0, t = 0, releasing = 0, stopping = 0;
     uint8_t countdown = 0, line = 0;
     uint8_t grip = 0, bentSeen = 0, moved = 0;
+    uint8_t palmContact = 0, palmUsed = 0;
     int startX = 0, startY = 0, startZ = 0;
     unsigned long releaseStart = 0, stopStart = 0;
     unsigned long lastDisplay = 0;
@@ -453,8 +456,9 @@ int main(void)
     uint16_t statusColor = GREEN;
 
     LCD_setScreen(BLACK);
-    LCD_drawString(5, 5, "RELEASE BOTH   ", statusColor, BLACK);
+    LCD_drawString(5, 5, "RELEASE ALL    ", statusColor, BLACK);
     LCD_drawString(5, 20, "ATTEMPTS: 0", WHITE, BLACK);
+    LCD_drawString(5, 75, "PALM: --", WHITE, BLACK);
     LCD_drawString(5, 110, "HOLD BOTH TO END", YELLOW, BLACK);
     previousSampleTime = Timer_getMilliseconds();
 
@@ -465,14 +469,16 @@ int main(void)
             continue;
         previousSampleTime = currentTime;
 
-        // Read only the three connected sensors.
+        // Read the four connected sensors.
         uint16_t pointer = readADC(ADC_MUXPOS_AIN1_gc);
-        uint16_t thumb = readADC(ADC_MUXPOS_AIN0_gc);
+        uint16_t thumb = readADC(ADC_MUXPOS_AIN2_gc);
+        uint16_t palm = readADC(ADC_MUXPOS_AIN0_gc);
         uint16_t flex = readADC(ADC_MUXPOS_AIN7_gc);
 
         // Separate press and release thresholds prevent flickering.
         p = p ? pointer > POINTER_OFF : pointer >= POINTER_ON;
         t = t ? thumb > THUMB_OFF : thumb >= THUMB_ON;
+        palmContact = palmContact ? palm > PALM_OFF : palm >= PALM_ON;
         uint8_t bent = flex <= FLEX_BEND;
 
         // Track how long each finger has been pressed on its own.
@@ -484,7 +490,7 @@ int main(void)
         uint8_t tCatch = t && (currentTime - tStart >= CATCH_MS);
 
         // Release both sensors once after calibration.
-        if (!armed && !p && !t)
+        if (!armed && !p && !t && !palmContact)
         {
             armed = 1;
             LCD_drawString(5, 5, status, statusColor, BLACK);
@@ -523,7 +529,7 @@ int main(void)
         // CATCH / DROP DETECTION
         if (armed)
         {
-            if (!active && (p || t))
+            if (!active && (p || t || palmContact))
             {
                 active = 1;
                 qualified = 0;
@@ -532,7 +538,7 @@ int main(void)
                 releasing = 0;
 
                 // A new attempt cancels the previous result's LED hold.
-                indexUsed = thumbUsed = 0;
+                indexUsed = thumbUsed = palmUsed = 0;
                 ledHold = 0;
             }
 
@@ -540,14 +546,15 @@ int main(void)
             {
                 if (pCatch) indexUsed = 1;
                 if (tCatch) thumbUsed = 1;
+                if (palmContact) palmUsed = 1;
 
-                // Both FSRs held for 500 ms, with bend and movement.
+                // Both finger FSRs held for CATCH_MS, with bend and movement.
                 if (p && t && currentTime - stopStart >= CATCH_MS) grip = 1;
                 if ((p || t) && bent) bentSeen = 1;
                 if ((p || t) && grip && bentSeen && moved) qualified = 1;
 
-                // Count once, after both FSRs are released.
-                if (!p && !t)
+                // Count once, after all three FSRs are released.
+                if (!p && !t && !palmContact)
                 {
                     if (!releasing)
                     {
@@ -574,6 +581,8 @@ int main(void)
                         snprintf(buffer, sizeof(buffer), "ATTEMPTS: %5u",
                                  (unsigned)(caught + dropped));
                         LCD_drawString(5, 20, buffer, WHITE, BLACK);
+                        LCD_drawString(5, 75, palmUsed ? "PALM: CONTACT   " : "PALM: NO CONTACT",
+                                       palmUsed ? GREEN : YELLOW, BLACK);
 
                         // Start the hold once the result is on screen.
                         ledHold = 1;
@@ -658,6 +667,6 @@ int main(void)
     // Release the stop gesture before accepting a new start.
     do { _delay_ms(10); }
     while (readADC(ADC_MUXPOS_AIN1_gc) > POINTER_OFF ||
-           readADC(ADC_MUXPOS_AIN0_gc) > THUMB_OFF);
+           readADC(ADC_MUXPOS_AIN2_gc) > THUMB_OFF);
     }
 }
