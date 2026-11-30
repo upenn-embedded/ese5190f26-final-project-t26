@@ -8,8 +8,8 @@
 
 #include "fingertip.h"
 #include "imu.h"
-#include "ST7735.h"
-#include "lcd_gfx.h"
+#include "lib/ST7735.h"
+#include "lib/LCD_GFX.h"
 
 // FSR SETTINGS
 

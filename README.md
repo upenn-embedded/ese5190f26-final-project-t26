@@ -38,7 +38,7 @@ Our project focuses specifically on the hand mechanics involved in catching, rat
 | ID     | Description                                                                                                                                                                                                              |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | SRS-01 | The system shall measure the FSR readings from each of the five instrumented fingers and the palm at least every 100 milliseconds.                                                                                                               |
-| SRS-02 | The system shall measure the FSR readings from each of the five instrumented fingers and the palm at least every 100 milliseconds.                                                                                                                                        |
+| SRS-02 | The system shall independently detect contact with the football at each of the five instrumented fingers and the palm using predefined FSR thresholds.                                                                                                                                       |
 | SRS-03 | Upon detecting continuous finger contact for at least 600 milliseconds, the system shall illuminate the corresponding green LED within 100 milliseconds and keep it illuminated for three seconds after the catching attempt is classified. |
 | SRS-04 | The system shall measure the orientation of the hand using an IMU at least every 100 milliseconds.                                                                                |
 | SRS-05 | Upon detecting a catching attempt, the system shall record which instrumented fingers and whether the palm made contact with the football.                                                                          |
@@ -136,14 +136,14 @@ The main physical constraint for the demonstration will be space. We do not need
 
 Tested one of our fingertip pressure sensors by having two team members apply different levels of force. We used the debugger to observe how the sensor readings changed as pressure was applied. This allowed us to begin testing SRS-01 and SRS-02, although we still need to test all four fingertip sensors and establish a threshold for detecting contact.
 
-![One fingertip ADC reading test](5190_fingertip_1_test.png)
+![One fingertip ADC reading test](/testimages/5190_fingertip_1_test.png)
 The 0x0FD7 is the value that populated after we applied our full force to the sensor, the values below are empty because the code is meant to account for all five sensors. 
 
 Partially tested HRS-03 by confirming that our microcontroller can acquire data from one fingertip pressure sensor. 
 
 Began working toward HRS-06, which involves using the IMU to measure hand orientation during catching attempts.
 
-![IMU test showing X, Y, Z angles](imu_test.png)
+![IMU test showing X, Y, Z angles](/testimages/SRS04_HRS06_imu_orientation.png)
 The IMU test we did, showing x, y, and z angles. 
 
 
@@ -189,9 +189,9 @@ HRS-04: Continued working toward securely attaching the sensors and equipment to
 
 HRS-05: Updated the requirement to include testing whether the flex sensors can detect when a finger is fully bent.
 ### Flex Sensor Bent
-![Alt text](./pngs/flex-bent.png)
+![Alt text](./testimages/SRS07_HRS05_flex-bent.png)
 ### Flex Sensor Unbent
-![Alt text](./pngs/flex-unbent.png)
+![Alt text](./testimages/SRS07_HRS05_flex-unbent.png)
 
 SRS-08: Changed the start/stop session hold time from 5 seconds to 3 seconds. We also began implementing the process where the user holds the pointer-finger FSR for 3 seconds to start a session, releases pressure, and is instructed to get into their catch-ready position. The user then has 5 seconds to hold that position while the IMU collects orientation measurements to calculate an average starting position.
 

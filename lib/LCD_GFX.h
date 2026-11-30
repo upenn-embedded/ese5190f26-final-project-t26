@@ -6,7 +6,7 @@
  */ 
 
 #include <avr/io.h>
-#include "ASCII_LUT.h"
+#include "lib/ASCII_LUT.h"
 
 #ifndef LCD_GFX_H_
 #define LCD_GFX_H_

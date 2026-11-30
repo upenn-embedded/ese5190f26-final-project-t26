@@ -28,7 +28,6 @@
 *****************************************************************************/
 static void lcd_pin_init(void)
 {
-    //Setup digital pins
     // PB0 = D/C, PB1 = RESET, PB2 = CS
     LCD_PORT.DIRSET = (1<<LCD_DC) |
                       (1<<LCD_RST) |
@@ -41,16 +40,13 @@ static void lcd_pin_init(void)
     // PD6 = LCD backlight
     LCD_LITE_PORT.DIRSET = (1<<LCD_LITE);
 
-    // Set CS and RESET high
     LCD_PORT.OUTSET = (1<<LCD_TFT_CS) |
                       (1<<LCD_RST);
 
-    //Setup LCD Backlight
-    // Simple ON/OFF control instead of Timer0 PWM
-    // Requires GPIO-compatible backlight circuitry
+
     LCD_LITE_PORT.OUTSET = (1<<LCD_LITE);
 
-    //Enable LCD by setting RST high
+  
     _delay_ms(50);
     set(LCD_PORT, LCD_RST);
 }
@@ -62,14 +58,14 @@ static void lcd_pin_init(void)
 *****************************************************************************/
 static void SPI_Controller_Init(void)
 {
-    // Default SPI0 route:
+ 
     // MOSI = PA4, SCK = PA6
     PORTMUX.SPIROUTEA = PORTMUX_SPI0_DEFAULT_gc;
 
-    // Disable hardware SS control
+  
     SPI0.CTRLB = SPI_SSD_bm;
     
-    // Enable SPI, Master, clock = F_CPU / 4
+    
     SPI0.CTRLA = SPI_MASTER_bm |
                  SPI_PRESC_DIV4_gc |
                  SPI_ENABLE_bm;
@@ -100,11 +96,11 @@ void Delay_ms(unsigned int n)
 *****************************************************************************/
 void SPI_ControllerTx(uint8_t data)
 {
-    clear(LCD_PORT, LCD_TFT_CS); //CS pulled low to start communication
+    clear(LCD_PORT, LCD_TFT_CS); 
 
     SPI_ControllerTx_stream(data);
 
-    set(LCD_PORT, LCD_TFT_CS); //set CS to high
+    set(LCD_PORT, LCD_TFT_CS);
 }
 
 /**************************************************************************//**
@@ -114,11 +110,10 @@ void SPI_ControllerTx(uint8_t data)
 *****************************************************************************/
 void SPI_ControllerTx_stream(uint8_t stream)
 {
-    SPI0.DATA = stream; //Place data to be sent on registers
+    SPI0.DATA = stream; 
 
-    while (!(SPI0.INTFLAGS & SPI_IF_bm)); //wait for end of transmission
+    while (!(SPI0.INTFLAGS & SPI_IF_bm)); 
 
-    // Read received data to complete SPI transaction
     volatile uint8_t dummy = SPI0.DATA;
     (void)dummy;
 }
@@ -131,12 +126,12 @@ void SPI_ControllerTx_stream(uint8_t stream)
 void SPI_ControllerTx_16bit(uint16_t data)
 {
     uint8_t temp = data >> 8;
-    clear(LCD_PORT, LCD_TFT_CS); //CS pulled low to start communication
+    clear(LCD_PORT, LCD_TFT_CS); 
 
     SPI_ControllerTx_stream(temp);
     SPI_ControllerTx_stream((uint8_t)data);
 
-    set(LCD_PORT, LCD_TFT_CS); //set CS to high
+    set(LCD_PORT, LCD_TFT_CS); 
 }
 
 /**************************************************************************//**
@@ -165,30 +160,30 @@ void lcd_init(void)
 
     static uint8_t ST7735_cmds[] =
     {
-        ST7735_SWRESET, 0, 150,       // Software reset. This first one is needed because of the RC reset.
-        ST7735_SLPOUT, 0, 255,       // Exit sleep mode
-        ST7735_FRMCTR1, 3, 0x01, 0x2C, 0x2D, 0,  // Frame rate control 1
-        ST7735_FRMCTR2, 3, 0x01, 0x2C, 0x2D, 0,  // Frame rate control 2
-        ST7735_FRMCTR3, 6, 0x01, 0x2C, 0x2D, 0x01, 0x2C, 0x2D, 0,  // Frame rate control 3
-        ST7735_INVCTR, 1, 0x07, 0, // Display inversion
-        ST7735_PWCTR1, 3, 0x0A, 0x02, 0x84, 5, // Power control 1
-        ST7735_PWCTR2, 1, 0xC5, 5, // Power control 2
-        ST7735_PWCTR3, 2, 0x0A, 0x00, 5, // Power control 3
-        ST7735_PWCTR4, 2, 0x8A, 0x2A, 5, // Power control 4
-        ST7735_PWCTR5, 2, 0x8A, 0xEE, 5, // Power control 5
-        ST7735_VMCTR1, 1, 0x0E, 0, // Vcom control 1
-        ST7735_INVOFF, 0, 0, //Inversion off
-        ST7735_MADCTL, 1, 0xC8, 0, //Memory Access control
-        ST7735_COLMOD, 1, 0x05, 0, //Interface pixel format
-        ST7735_CASET, 4, 0x00, 0x00, 0x00, 0x7F, 0, //Column
-        ST7735_RASET, 4, 0x00, 0x00, 0x00, 0x9F, 0, //Page
+        ST7735_SWRESET, 0, 150,       
+        ST7735_SLPOUT, 0, 255,       
+        ST7735_FRMCTR1, 3, 0x01, 0x2C, 0x2D, 0,  
+        ST7735_FRMCTR2, 3, 0x01, 0x2C, 0x2D, 0,  
+        ST7735_FRMCTR3, 6, 0x01, 0x2C, 0x2D, 0x01, 0x2C, 0x2D, 0,  
+        ST7735_INVCTR, 1, 0x07, 0, 
+        ST7735_PWCTR1, 3, 0x0A, 0x02, 0x84, 5, 
+        ST7735_PWCTR2, 1, 0xC5, 5, 
+        ST7735_PWCTR3, 2, 0x0A, 0x00, 5, 
+        ST7735_PWCTR4, 2, 0x8A, 0x2A, 5, 
+        ST7735_PWCTR5, 2, 0x8A, 0xEE, 5, 
+        ST7735_VMCTR1, 1, 0x0E, 0, 
+        ST7735_INVOFF, 0, 0, 
+        ST7735_MADCTL, 1, 0xC8, 0,
+        ST7735_COLMOD, 1, 0x05, 0, 
+        ST7735_CASET, 4, 0x00, 0x00, 0x00, 0x7F, 0, 
+        ST7735_RASET, 4, 0x00, 0x00, 0x00, 0x9F, 0, 
         ST7735_GMCTRP1, 16, 0x02, 0x1C, 0x07, 0x12, 0x37, 0x32, 0x29, 0x2D,
-        0x29, 0x25, 0x2B, 0x39, 0x00, 0x01, 0x03, 0x10, 0, // Positive Gamma
+        0x29, 0x25, 0x2B, 0x39, 0x00, 0x01, 0x03, 0x10, 0, 
         ST7735_GMCTRN1, 16, 0x03, 0x1D, 0x07, 0x06, 0x2E, 0x2C, 0x29,0x2D,
-        0x2E, 0x2E, 0x37, 0x3F, 0x00, 0x00, 0x02, 0x10, 0, // Negative Gamma
-        ST7735_NORON, 0, 10, //Normal display on
-        ST7735_DISPON, 0, 100, // Set display on
-        ST7735_MADCTL, 1, MADCTL_MX | MADCTL_MV | MADCTL_RGB, 10 //Default to rotation 3
+        0x2E, 0x2E, 0x37, 0x3F, 0x00, 0x00, 0x02, 0x10, 0, 
+        ST7735_NORON, 0, 10,
+        ST7735_DISPON, 0, 100,
+        ST7735_MADCTL, 1, MADCTL_MX | MADCTL_MV | MADCTL_RGB, 10 
     };
 
     sendCommands(ST7735_cmds, 22);
@@ -201,30 +196,29 @@ void lcd_init(void)
 *****************************************************************************/
 void sendCommands(const uint8_t *cmds, uint8_t length)
 {
-    //Command array structure:
-    //Command Code, # of data bytes, data bytes (if any), delay in ms
+  
     uint8_t numCommands, numData, waitTime;
 
-    numCommands = length; // # of commands to send
+    numCommands = length; 
 
-    clear(LCD_PORT, LCD_TFT_CS); //CS pulled low to start communication
+    clear(LCD_PORT, LCD_TFT_CS); 
 
-    while (numCommands--) // Send each command
+    while (numCommands--) 
     {
-        clear(LCD_PORT, LCD_DC); //D/C pulled low for command
+        clear(LCD_PORT, LCD_DC); 
 
         SPI_ControllerTx_stream(*cmds++);
 
-        numData = *cmds++; // # of data bytes to send
+        numData = *cmds++; 
 
-        set(LCD_PORT, LCD_DC); //D/C set high for data
+        set(LCD_PORT, LCD_DC); 
 
-        while (numData--) // Send each data byte...
+        while (numData--) 
         {
             SPI_ControllerTx_stream(*cmds++);
         }
 
-        waitTime = *cmds++; // Read post-command delay time (ms)
+        waitTime = *cmds++; 
 
         if (waitTime != 0)
         {
@@ -232,7 +226,7 @@ void sendCommands(const uint8_t *cmds, uint8_t length)
         }
     }
 
-    set(LCD_PORT, LCD_TFT_CS); //set CS to high
+    set(LCD_PORT, LCD_TFT_CS); 
 }
 
 /**************************************************************************//**
@@ -246,7 +240,7 @@ void LCD_setAddr(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1)
     {
         ST7735_CASET, 4, 0x00, x0, 0x00, x1, 0, // Column
         ST7735_RASET, 4, 0x00, y0, 0x00, y1, 0, // Page
-        ST7735_RAMWR, 0, 5 // Into RAM
+        ST7735_RAMWR, 0, 0 
     };
 
     sendCommands(ST7735_cmds, 3);
@@ -259,8 +253,6 @@ void LCD_setAddr(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1)
 *****************************************************************************/
 void LCD_brightness(uint8_t intensity)
 {
-    // PWM brightness control can be added later.
-    // For now: 0 = OFF, nonzero = ON.
 
     if (intensity == 0)
     {
@@ -280,7 +272,7 @@ void LCD_brightness(uint8_t intensity)
 void LCD_rotate(uint8_t r)
 {
     uint8_t madctl = 0;
-    uint8_t rotation = r % 4; // can't be higher than 3
+    uint8_t rotation = r % 4; 
 
     switch (rotation) {
         case 0:
