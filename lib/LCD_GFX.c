@@ -5,8 +5,8 @@
  *  Author: You
  */ 
 
-#include "LCD_GFX.h"
-#include "ST7735.h"
+#include "lib/LCD_GFX.h"
+#include "lib/ST7735.h"
 
 /******************************************************************************
 * Local Functions

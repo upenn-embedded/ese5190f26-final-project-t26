@@ -14,7 +14,33 @@
 
 **GitHub Pages Website URL:** [for final submission]*
 
-## Final Project Proposal
+## Final Report
+
+Don't forget to make the GitHub pages public website!
+If you’ve never made a GitHub pages website before, you can follow this webpage (though, substitute your final project repository for the GitHub username one in the quickstart guide):  [https://docs.github.com/en/pages/quickstart](https://docs.github.com/en/pages/quickstart)
+
+### 1. Video
+
+### 2. Images
+
+
+### 3. Results
+
+#### 3.1 Software Requirements Specification (SRS) Results
+
+| ID     | Description                                                                                               | Validation Outcome                                                                          |
+| ------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| SRS-01 | The IMU 3-axis acceleration will be measured with 16-bit depth every 100 milliseconds +/-10 milliseconds. | Confirmed, logged output from the MCU is saved to "validation" folder in GitHub repository. |
+
+#### 3.2 Hardware Requirements Specification (HRS) Results
+
+| ID     | Description                                                                                                                        | Validation Outcome                                                                                                      |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| HRS-01 | A distance sensor shall be used for obstacle detection. The sensor shall detect obstacles at a maximum distance of at least 10 cm. | Confirmed, sensed obstacles up to 15cm. Video in "validation" folder, shows tape measure and logged output to terminal. |
+|        |                                                                                                                                    |                                                                                                                         |
+### 4. Conclusion
+
+### Final Project Proposal
 
 ### 1. Abstract
 
@@ -77,60 +103,9 @@ For the final demonstration, the smart football receiver glove will be worn by o
 The main physical constraint for the demonstration will be space. We do not need enough room for long-distance passes, but we will need enough separation between the thrower and receiver to safely throw the football harder or softer and create different catching conditions. The sensors, wiring, and wrist-mounted electronics will also need to be securely attached so that they remain connected and do not interfere with the person’s ability to catch the football.
 
 
-### 9. Sprint Planning
+### 9. Sprints and MVP Demo
 
-| Milestone  | Functionality Achieved |
-| ---------- | ---------------------- |
-| Sprint #0 (Oct 11 → Nov 6) | Design, Architecture, and Parts Procurement: Architecture, interfaces, and parts list finalized in time for to begin development. |
-| Sprint #1 (Nov 6 → Nov 13) | Subsystem Development: Glove subsystems work on the bench, independently. | 
-| Sprint #2 (Nov 14 → Nov 20) | Integration and Test: Subsystems combined on the glove; MVP demo working end to end. | 
-| Hardening and Final Demo (Nov 21 → Dec 4)   | Robustness, enclosure, dashboard polish, final demo | 
- 
-### Sprint 0: Design (→ Nov 6)
- 
-| Story | Owner | Definition of Done |
-|---|---|---|
-| Hardware requirements, block diagram, and interface control document (pin map, data struct, packet format) | All Sign Off | Docs in the repo and agreed by the team |
-| Power budget | Demetrius | Power parts chosen with rationale |
-| Sensor selection and conditioning circuit design | Aliya, Demetrius| Parts chosen; schematic sketch |
-| Console tech stack, dashboard wireframe, and metric definitions | Aliya, Ryan | Stack running; wireframe and metrics reviewed |
-| Consolidated BOM | Ryan | Submitted by the Nov 6 parts meeting |
- 
-### Sprint 1: Subsystems (Nov 6 → Nov 13)
- 
-| Story | Owner | Definition of Done |
-|---|---|---|
-| Firmware libraries for force, flex, and IMU sensors | Aliya, Demetrius | Each sensor reads correctly over serial |
-| Sensor characterization and calibration | Aliya, Demetrius | Raw values converted to approximate units |
-| Sensor aggregation app | Aliya | All sensors sampled and timestamped at defined rates |
-| Power source on the breadboard | Demetrius, Ryan | Stable regulated supply from the battery |
-| Console receiver with simulated data and logging | Ryan | Packets parsed, displayed, and saved to CSV |
-| Live data visualization v1 | Ryan | Real-time plots of all sensor channels |
- 
-### Sprint 2: Integration and MVP (Nov 14 → Nov 25)
- 
-| Story | Owner | Definition of Done |
-|---|---|---|
-| Full breadboard integration on battery power | Aliya, Demetrius | All sensors run on one MCU, untethered |
-| MCU transmit interface | Aliya | Aggregated data packed and sent per the interface doc |
-| End-to-end data path | Demetrius | Live data outputted on the wrist display |
-| Catch detection and event capture | Aliya, Demetrius | Catches detected and sent as event packets |
-| Catch metrics and catch log on the dashboard | Ryan | Metrics shown for each catch |
-| Glove mock-up integration (sensors, wiring, wrist mount) | Aliya, Demetrius | Hardware secured on the glove; readings valid while worn |
-| Iterative on-glove testing and tuning | All | MVP flow works three times in a row |
- 
-### Hardening and Final Demo (Nov 21 → Dec 4)
- 
-| Story | Owner | Definition of Done |
-|---|---|---|
-| Mounting durability and wristband finish | Aliya | No failures across a full test session |
-| Link-loss buffering, battery, and range verification | Demetrius | No lost events; runtime and range recorded |
-| Dashboard polish and data export | Ryan | Session summary and export work |
-| Requirements verification and demo prep | All | Every requirement verified; run sheet ready |
-
-**This is the end of the Project Proposal section. The remaining sections will be filled out based on the milestone schedule.**
-
-## Sprint Review #1
+## Sprint Review #1 (Nov 6 → Nov 13)
 
 ### Last week's progress
 
@@ -169,7 +144,7 @@ Begin testing two sensors together, potentially the thumb and another finger or 
 
 If possible, attach one or two sensors to the glove for initial testing. We do not plan to mount all of the components onto the glove yet, since we want to verify that the sensors work individually and together before full integration.
 
-## Sprint Review #2
+## Sprint Review #2 (Nov 14 → Nov 20)
 
 ### Last week's progress
 
@@ -222,7 +197,7 @@ Begin transitioning the hardware from the breadboard to the wrist-mounted setup.
 
 Aim to demonstrate the core functionality of the smart glove, with components (FSR, flex sensor, RGB) on the palm, pointer finger, and thumb. 
 
-## MVP Demo
+## MVP Demo (Nov 21 → Nov 25)
 
 
 During our MVP demonstration, we demonstrated the Smart Football Receiver Glove's ability to detect catching attempts, classify catches and drops, measure hand orientation, and provide visual feedback through LEDs and a wrist-mounted LCD interface.
@@ -278,34 +253,6 @@ To reduce the risk associated with catch/drop detection, we will conduct repeate
 ![Current Setup](mvpdemo/setup.jpeg)
 
 ![Leds During Catch](mvpdemo/ledswithcontact.jpeg)
-
-*Updated Block Diagram
-
-## Final Report
-
-Don't forget to make the GitHub pages public website!
-If you’ve never made a GitHub pages website before, you can follow this webpage (though, substitute your final project repository for the GitHub username one in the quickstart guide):  [https://docs.github.com/en/pages/quickstart](https://docs.github.com/en/pages/quickstart)
-
-### 1. Video
-
-### 2. Images
-
-### 3. Results
-
-#### 3.1 Software Requirements Specification (SRS) Results
-
-| ID     | Description                                                                                               | Validation Outcome                                                                          |
-| ------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| SRS-01 | The IMU 3-axis acceleration will be measured with 16-bit depth every 100 milliseconds +/-10 milliseconds. | Confirmed, logged output from the MCU is saved to "validation" folder in GitHub repository. |
-
-#### 3.2 Hardware Requirements Specification (HRS) Results
-
-| ID     | Description                                                                                                                        | Validation Outcome                                                                                                      |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| HRS-01 | A distance sensor shall be used for obstacle detection. The sensor shall detect obstacles at a maximum distance of at least 10 cm. | Confirmed, sensed obstacles up to 15cm. Video in "validation" folder, shows tape measure and logged output to terminal. |
-|        |                                                                                                                                    |                                                                                                                         |
-
-### 4. Conclusion
 
 
 ## References
