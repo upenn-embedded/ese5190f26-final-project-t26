@@ -27,6 +27,7 @@ uint16_t FSR_read(void);
 */
 
 
+
 #ifndef FINGERTIP_H
 #define FINGERTIP_H
 
@@ -41,5 +42,10 @@ void Fingertip_update(void);
 uint16_t Fingertip_getValue(uint8_t finger);
 
 uint8_t Fingertip_isContact(uint8_t finger);
+
+// Active-session readings for the two connected FSRs.
+void Fingertip_updateActive(void);
+void Fingertip_resetContacts(void);
+uint8_t Fingertip_isReleased(uint8_t finger);
 
 #endif

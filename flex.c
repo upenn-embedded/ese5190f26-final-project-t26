@@ -3,10 +3,10 @@
 #include "flex.h"
 
 
-// [AIN1,AIN5] -> [PD1,PD5]
+// Current prototype: index flex on PD7 (AIN7).
 static const uint8_t fingers[FLEX_COUNT] = {
     ADC_MUXPOS_AIN1_gc,
-    ADC_MUXPOS_AIN2_gc,
+    ADC_MUXPOS_AIN7_gc,
     ADC_MUXPOS_AIN3_gc,
     ADC_MUXPOS_AIN4_gc,
     ADC_MUXPOS_AIN5_gc
@@ -18,7 +18,7 @@ static uint16_t flex_results[FLEX_COUNT];
 void FlexAdcInit(void){
 
     VREF.ADC0REF  = VREF_REFSEL_VDD_gc;
-    ADC0.CTRLC    = ADC_PRESC_DIV16_gc; // 24 MHz / 16 = 1.5 MHz (max CLK_ADC is 2 MHz)
+    ADC0.CTRLC    = ADC_PRESC_DIV16_gc; // 4 MHz / 16 = 250 kHz (max CLK_ADC is 2 MHz)
     ADC0.SAMPCTRL = 10;
     ADC0.CTRLA    = ADC_RESSEL_12BIT_gc | ADC_ENABLE_bm;
 }
@@ -28,16 +28,12 @@ void FlexAdcInit(void){
 void FlexInit(void){
 
     // Set the direction of pins to input
-    FLEX_PORT.DIRCLR = THUMB_FLEX | INDEX_FLEX | MIDDLE_FLEX | RING_FLEX | PINKY_FLEX;
+    FLEX_PORT.DIRCLR = INDEX_FLEX;
 
     // Disable digital input buffer for flex sensor
-    FLEX_PORT.PIN1CTRL = PORT_ISC_INPUT_DISABLE_gc;
-    FLEX_PORT.PIN2CTRL = PORT_ISC_INPUT_DISABLE_gc;
-    FLEX_PORT.PIN3CTRL = PORT_ISC_INPUT_DISABLE_gc;
-    FLEX_PORT.PIN4CTRL = PORT_ISC_INPUT_DISABLE_gc;
-    FLEX_PORT.PIN5CTRL = PORT_ISC_INPUT_DISABLE_gc;
-    // Initialize the ADC
-    FlexAdcInit();
+    FLEX_PORT.PIN7CTRL = PORT_ISC_INPUT_DISABLE_gc;
+    // ADC already initialized by Fingertip_init().
+    ADC0.SAMPCTRL = 10;
 }
 
 
@@ -49,6 +45,7 @@ uint16_t FlexRead(uint8_t sensor){
     // Throw away 1st conv
     uint16_t result = 0;
     for (uint8_t i = 0; i < 2; i++) {
+        ADC0.INTFLAGS = ADC_RESRDY_bm;
         ADC0.COMMAND = ADC_STCONV_bm;
         // Wait for conversion to complete
         while ( !(ADC0.INTFLAGS & ADC_RESRDY_bm) );  // wait
@@ -69,8 +66,8 @@ uint16_t FlexGetRaw(uint8_t sensor){
 // Read every sensor and store the results
 void FlexUpdateAll(void){
 
-    for (uint8_t i = 0; i < FLEX_COUNT; i++)
-        flex_results[i] = FlexRead(fingers[i]);
+    // Only index flex is connected for now (index 1).
+    flex_results[1] = FlexRead(fingers[1]);
 }
 
 // Flex bend as per-mille of range (0 = straight, 1000 = fully bent)

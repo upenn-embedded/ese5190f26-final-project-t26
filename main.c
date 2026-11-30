@@ -5,32 +5,32 @@
 #include <util/delay.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "fingertip.h"
+#include "palm.h"
+#include "flex.h"
 #include "imu.h"
-#include "lib/ST7735.h"
-#include "lib/LCD_GFX.h"
+#include "ST7735.h"
+#include "lcd_gfx.h"
 
 // FSR SETTINGS
 
 #define POINTER_FINGER 0
+#define THUMB_FINGER 1
 #define HOLD_TIME 3000
 #define SAMPLE_TIME 10
 #define COUNTDOWN_X 77
 
-// Session thresholds
-#define POINTER_ON 520
-#define POINTER_OFF 500
-#define THUMB_ON 320
-#define THUMB_OFF 300
-#define PALM_ON 500
-#define PALM_OFF 450
+// Preliminary session thresholds (adjust after sensor testing)
 #define FLEX_BEND 2000
 #define CATCH_MS 600
 #define MOTION_DEG 3
 #define RELEASE_MS 50
 
-
+// CONTACT LEDs (active high: pin -> resistor -> LED -> GND)
+// PORTE is used because it isn't shared with anything else here and,
+// unlike PORTC, it runs from the normal VDD (not VDDIO2).
 #define LED_PORT      PORTE
 #define LED_INDEX_bm  PIN0_bm   // PE0 = index finger LED
 #define LED_THUMB_bm  PIN1_bm   // PE1 = thumb LED
@@ -111,18 +111,42 @@ static void LED_write(uint8_t pin_bm, uint8_t on)
         LED_PORT.OUTCLR = pin_bm;
 }
 
-static uint16_t readADC(uint8_t channel)
+// Store LCD text, position, color, and drawing progress.
+#define LCD_GROUP_COUNT 6
+#define LCD_CHARS_PER_LOOP 5
+static struct {
+    char text[32];
+    uint8_t pos, len, y;
+    uint16_t color;
+} lcdGroup[LCD_GROUP_COUNT];
+
+// Prepare a line of text for drawing on the LCD.
+static void queueLine(uint8_t line, uint8_t y, const char *text, uint16_t color)
 {
-    ADC0.MUXPOS = channel;
-    uint16_t value = 0;
-    for (uint8_t i = 0; i < 2; i++)
-    {
-        ADC0.INTFLAGS = ADC_RESRDY_bm;
-        ADC0.COMMAND = ADC_STCONV_bm;
-        while (!(ADC0.INTFLAGS & ADC_RESRDY_bm)) {}
-        value = ADC0.RES;
+    strncpy(lcdGroup[line].text, text, sizeof(lcdGroup[line].text)-1);
+    lcdGroup[line].text[sizeof(lcdGroup[line].text)-1] = 0;
+    lcdGroup[line].len = (uint8_t)strlen(lcdGroup[line].text);
+    lcdGroup[line].pos = 0;
+    lcdGroup[line].y = y;
+    lcdGroup[line].color = color;
+}
+// Check whether the line has characters left to draw.
+static uint8_t lcdPending(uint8_t line)
+{
+    return lcdGroup[line].pos < lcdGroup[line].len;
+}
+// Draw up to five characters per loop to avoid blocking sensor updates.
+static void charLCD(void)
+{
+    for (uint8_t j = 0; j < LCD_GROUP_COUNT; j++) {
+        if (!lcdPending(j)) continue;
+        for (uint8_t n = 0; n < LCD_CHARS_PER_LOOP && lcdPending(j); n++) {
+            uint8_t i = lcdGroup[j].pos++;
+            LCD_drawChar(5 + 5*i, lcdGroup[j].y,
+                         lcdGroup[j].text[i], lcdGroup[j].color, BLACK);
+        }
+        break;
     }
-    return value;
 }
 
 int main(void)
@@ -131,6 +155,10 @@ int main(void)
     Fingertip_init();
     lcd_init();
     LED_init();
+
+    // VALIDATION GPIO outputs
+    PORTB.OUTCLR = PIN3_bm | PIN4_bm | PIN5_bm;
+    PORTB.DIRSET = PIN3_bm | PIN4_bm | PIN5_bm;
 
     while (1)
     {
@@ -262,6 +290,7 @@ int main(void)
     LCD_drawString(15, 30, "KEEP STILL", CYAN, BLACK);
     LCD_drawString(10, 55, "GYRO CALIBRATION", WHITE, BLACK);
 
+    // Collect 104 stationary gyroscope samples.
     if (!IMU_calibrateGyroZ(&gyroBiasRaw))
     {
         LCD_setScreen(BLACK);
@@ -328,15 +357,18 @@ int main(void)
             lastCalibrationCountdown = remaining;
         }
 
+        // Drain every available gyroscope FIFO sample.
         do
         {
             fifoResult = IMU_readGyroFIFO(&gzRaw);
 
             if (fifoResult == 1)
             {
+                // Subtract stationary gyroscope bias.
                 zRate =
                     ((float)gzRaw - gyroBiasRaw) * 0.00875f;
 
+                // Integrate one sensor sample.
                 yaw += zRate / 104.0f;
             }
 
@@ -352,10 +384,10 @@ int main(void)
             }
         }
 
-        // Collect X and Y orientation samples every 100 ms.
+        // Collect X and Y orientation samples every 10 ms.
         currentTime = Timer_getMilliseconds();
 
-        if ((unsigned long)(currentTime - previousSampleTime) >= 100)
+        if ((unsigned long)(currentTime - previousSampleTime) >= 10)
         {
             previousSampleTime = currentTime;
 
@@ -384,6 +416,7 @@ int main(void)
     xGlobal = (int)(xSum / (int32_t)orientationSamples);
     yGlobal = (int)(ySum / (int32_t)orientationSamples);
 
+    // Global Z is accumulated relative rotation during calibration.
     zGlobal = (int)yaw;
 
     // SAVE ZERO REFERENCE
@@ -391,6 +424,7 @@ int main(void)
     yReference = yGlobal;
     zReference = zGlobal;
 
+    // DISPLAY CALIBRATION RESULTS
     LCD_setScreen(BLACK);
 
     LCD_drawString(5, 5, "GLOBAL XYZ", CYAN, BLACK);
@@ -399,10 +433,10 @@ int main(void)
     LCD_drawString(5, 20, buffer, WHITE, BLACK);
 
     sprintf(buffer, "Y: %d deg", yGlobal);
-    LCD_drawString(5, 35, buffer, WHITE, BLACK);
+    queueLine(4, 35, buffer, WHITE);
 
     sprintf(buffer, "Z: %d deg", zGlobal);
-    LCD_drawString(5, 50, buffer, WHITE, BLACK);
+    queueLine(5, 50, buffer, WHITE);
 
     LCD_drawString(5, 75, "ZERO REFERENCE", GREEN, BLACK);
 
@@ -417,27 +451,30 @@ int main(void)
 
     wait_ms(1000);
 
-    PORTD.DIRCLR = PIN0_bm | PIN7_bm;
-    PORTD.PIN0CTRL = PORT_ISC_INPUT_DISABLE_gc;
-    PORTD.PIN7CTRL = PORT_ISC_INPUT_DISABLE_gc;
+    // Configure additional sensors after calibration.
     uint8_t oldSample = ADC0.SAMPCTRL;
-    ADC0.SAMPCTRL = 10;
+    Palm_init();
+    FlexInit();
+    Fingertip_resetContacts();
 
     // ACTIVE SESSION
     uint16_t caught = 0, dropped = 0;
     uint8_t armed = 0, active = 0, qualified = 0;
     uint8_t p = 0, t = 0, releasing = 0, stopping = 0;
-    uint8_t countdown = 0, line = 0;
+    uint8_t countdown = 0, line = 0, resultPending = 0;
+    memset(lcdGroup, 0, sizeof(lcdGroup));
     uint8_t grip = 0, bentSeen = 0, moved = 0;
     uint8_t palmContact = 0, palmUsed = 0;
     int startX = 0, startY = 0, startZ = 0;
     unsigned long releaseStart = 0, stopStart = 0;
     unsigned long lastDisplay = 0;
     int dx = 0, dy = 0, dz = 0;
-
+    // LED state: which fingers touched during the current attempt,
+    // and whether the 3-second post-result hold is running.
     uint8_t indexUsed = 0, thumbUsed = 0, ledHold = 0;
     unsigned long ledHoldStart = 0;
-  
+    // Per-finger contact timers: a finger counts toward a catch once it
+    // has been in contact continuously for CATCH_MS.
     uint8_t pPrev = 0, tPrev = 0;
     unsigned long pStart = 0, tStart = 0;
     char *status = "READY!         ";
@@ -457,17 +494,16 @@ int main(void)
             continue;
         previousSampleTime = currentTime;
 
-        // Read the four connected sensors.
-        uint16_t pointer = readADC(ADC_MUXPOS_AIN1_gc);
-        uint16_t thumb = readADC(ADC_MUXPOS_AIN2_gc);
-        uint16_t palm = readADC(ADC_MUXPOS_AIN0_gc);
-        uint16_t flex = readADC(ADC_MUXPOS_AIN7_gc);
+        // Read the four connected sensors using their drivers.
+        Fingertip_updateActive();
+        Palm_update();
+        PORTB.OUTTGL = PIN3_bm; // Completed FSR sample set
+        FlexUpdateAll();
 
-        // Separate press and release thresholds prevent flickering.
-        p = p ? pointer > POINTER_OFF : pointer >= POINTER_ON;
-        t = t ? thumb > THUMB_OFF : thumb >= THUMB_ON;
-        palmContact = palmContact ? palm > PALM_OFF : palm >= PALM_ON;
-        uint8_t bent = flex <= FLEX_BEND;
+        p = Fingertip_isContact(POINTER_FINGER);
+        t = Fingertip_isContact(THUMB_FINGER);
+        palmContact = Palm_isContact();
+        uint8_t bent = FlexGetRaw(1) <= FLEX_BEND; // Index flex
 
         // Track how long each finger has been pressed on its own.
         if (p && !pPrev) pStart = currentTime;
@@ -481,10 +517,11 @@ int main(void)
         if (!armed && !p && !t && !palmContact)
         {
             armed = 1;
-            LCD_drawString(5, 5, status, statusColor, BLACK);
+            queueLine(0, 5, status, statusColor);
         }
 
         // END SESSION: both FSRs held continuously for 3 seconds.
+        // Independent of flex and IMU readings.
         if (armed && p && t)
         {
             if (!stopping)
@@ -500,7 +537,7 @@ int main(void)
                 countdown = remaining;
                 snprintf(buffer, sizeof(buffer), "END IN %u SEC    ",
                          (unsigned)countdown);
-                LCD_drawString(5, 110, buffer, YELLOW, BLACK);
+                queueLine(3, 110, buffer, YELLOW);
             }
         }
         else
@@ -509,7 +546,7 @@ int main(void)
             if (countdown)
             {
                 countdown = 0;
-                LCD_drawString(5, 110, "HOLD BOTH TO END", YELLOW, BLACK);
+                queueLine(3, 110, "HOLD BOTH TO END", YELLOW);
             }
         }
 
@@ -527,6 +564,7 @@ int main(void)
                 // A new attempt cancels the previous result's LED hold.
                 indexUsed = thumbUsed = palmUsed = 0;
                 ledHold = 0;
+                if (resultPending) { resultPending = 0; PORTB.OUTCLR = PIN5_bm; }
             }
 
             if (active)
@@ -550,6 +588,7 @@ int main(void)
                     }
                     if (currentTime - releaseStart >= RELEASE_MS)
                     {
+                        PORTB.OUTSET = PIN5_bm; // Classification begins
                         if (qualified)
                         {
                             caught++;
@@ -564,16 +603,15 @@ int main(void)
                         }
                         active = 0;
                         releasing = 0;
-                        LCD_drawString(5, 5, status, statusColor, BLACK);
+                        queueLine(0, 5, status, statusColor);
                         snprintf(buffer, sizeof(buffer), "ATTEMPTS: %5u",
                                  (unsigned)(caught + dropped));
-                        LCD_drawString(5, 20, buffer, WHITE, BLACK);
-                        LCD_drawString(5, 75, palmUsed ? "PALM: CONTACT   " : "PALM: NO CONTACT",
-                                       palmUsed ? GREEN : YELLOW, BLACK);
+                        queueLine(1, 20, buffer, WHITE);
+                        queueLine(2, 75, palmUsed ? "PALM: CONTACT   " : "PALM: NO CONTACT",
+                                  palmUsed ? GREEN : YELLOW);
 
                         // Start the hold once the result is on screen.
-                        ledHold = 1;
-                        ledHoldStart = Timer_getMilliseconds();
+                        resultPending = 1;
                     }
                 }
                 else releasing = 0;
@@ -581,11 +619,17 @@ int main(void)
         }
 
         // CONTACT LEDs
+        // Each LED lights only when its own finger has held catch-level
+        // contact (pressed for CATCH_MS), independent of the other finger.
+        // It stays on for LED_HOLD_MS after the result if that finger
+        // reached catch-level contact during the attempt.
         if (ledHold && Timer_getMilliseconds() - ledHoldStart >= LED_HOLD_MS)
             ledHold = 0;
-        LED_write(LED_INDEX_bm, pCatch || (ledHold && indexUsed));
-        LED_write(LED_THUMB_bm, tCatch || (ledHold && thumbUsed));
+        LED_write(LED_INDEX_bm, pCatch || ((ledHold || resultPending) && indexUsed));
+        LED_write(LED_THUMB_bm, tCatch || ((ledHold || resultPending) && thumbUsed));
 
+        // Continue IMU orientation without blocking catch detection
+        // when a transaction returns an error.
         for (uint8_t n = 0; n < 16; n++)
         {
             fifoResult = IMU_readGyroFIFO(&gzRaw);
@@ -603,6 +647,7 @@ int main(void)
             while (rz > 180.0f) rz -= 360.0f;
             while (rz < -180.0f) rz += 360.0f;
             dz = (int)rz;
+            PORTB.OUTTGL = PIN4_bm; // Successful orientation update
             if (active && (p || t))
             {
                 if (dx - startX >= MOTION_DEG || startX - dx >= MOTION_DEG ||
@@ -613,24 +658,35 @@ int main(void)
             }
         }
 
-        if (currentTime - lastDisplay >= 50)
+        // Update one LCD line at a time. No clearing on catch/drop.
+        if (!resultPending && !lcdPending(4) && !lcdPending(5) &&
+            currentTime - lastDisplay >= 50)
         {
             lastDisplay = currentTime;
             switch (line)
             {
                 case 0:
                     snprintf(buffer, sizeof(buffer), "X:%+4d Y:%+4d", dx, dy);
-                    LCD_drawString(5, 35, buffer, WHITE, BLACK);
+                    queueLine(4, 35, buffer, WHITE);
                     break;
                 case 1:
                     snprintf(buffer, sizeof(buffer), "Z:%+4d DEG", dz);
-                    LCD_drawString(5, 50, buffer, WHITE, BLACK);
+                    queueLine(5, 50, buffer, WHITE);
                     break;
             }
             line = (line + 1) % 2;
         }
+        charLCD();
+        if (resultPending && !lcdPending(0) && !lcdPending(1) && !lcdPending(2)) {
+            resultPending = 0;
+            ledHold = 1;
+            ledHoldStart = Timer_getMilliseconds();
+            PORTB.OUTCLR = PIN5_bm;
+        }
     }
+    PORTB.OUTCLR = PIN5_bm;
 
+    // The unfinished attempt used to end the session is not counted.
     ADC0.SAMPCTRL = oldSample;
     LED_write(LED_INDEX_bm | LED_THUMB_bm, 0);
     LCD_setScreen(BLACK);
@@ -645,7 +701,7 @@ int main(void)
     LCD_drawString(5, 105, "FOR NEW SESSION", YELLOW, BLACK);
     // Release the stop gesture before accepting a new start.
     do { _delay_ms(10); }
-    while (readADC(ADC_MUXPOS_AIN1_gc) > POINTER_OFF ||
-           readADC(ADC_MUXPOS_AIN2_gc) > THUMB_OFF);
+    while (!Fingertip_isReleased(POINTER_FINGER) ||
+           !Fingertip_isReleased(THUMB_FINGER));
     }
 }

@@ -4,6 +4,8 @@
 
 // Temporary
 #define FINGER_CONTACT_THRESHOLD 500
+static const uint16_t finger_on[2] = {520, 320};
+static const uint16_t finger_off[2] = {500, 300};
 
 // ADC channels
 static const uint8_t finger_channels[5] = {
@@ -65,4 +67,24 @@ uint16_t Fingertip_getValue(uint8_t finger) {
 
 uint8_t Fingertip_isContact(uint8_t finger) {
     return finger_contacts[finger];
+}
+
+// Active session: only the two connected FSRs, with hysteresis.
+void Fingertip_updateActive(void) {
+    for (uint8_t i = 0; i < 2; i++) {
+        Fingertip_read(i); // Discard first conversion after channel change.
+        finger_values[i] = Fingertip_read(i);
+        finger_contacts[i] = finger_contacts[i] ?
+            finger_values[i] > finger_off[i] : finger_values[i] >= finger_on[i];
+    }
+}
+
+void Fingertip_resetContacts(void) {
+    for (uint8_t i = 0; i < 5; i++)
+        finger_contacts[i] = 0;
+}
+
+uint8_t Fingertip_isReleased(uint8_t finger) {
+    Fingertip_read(finger);
+    return Fingertip_read(finger) <= finger_off[finger];
 }
