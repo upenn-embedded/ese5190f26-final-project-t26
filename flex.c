@@ -1,16 +1,9 @@
 #include <stdint.h>
 #include <avr/io.h>
 #include "flex.h"
+#include "extadc.h"
 
 
-// Current prototype: index flex on PD7 (AIN7).
-static const uint8_t fingers[FLEX_COUNT] = {
-    ADC_MUXPOS_AIN1_gc,
-    ADC_MUXPOS_AIN7_gc,
-    ADC_MUXPOS_AIN3_gc,
-    ADC_MUXPOS_AIN4_gc,
-    ADC_MUXPOS_AIN5_gc
-};
 static uint16_t flex_results[FLEX_COUNT];
 
 
@@ -66,8 +59,11 @@ uint16_t FlexGetRaw(uint8_t sensor){
 // Read every sensor and store the results
 void FlexUpdateAll(void){
 
-    // Only index flex is connected for now (index 1).
-    flex_results[1] = FlexRead(fingers[1]);
+    flex_results[0] = ExtADC_read(EXTADC_THUMB_FLEX_CH);
+    flex_results[1] = FlexRead(ADC_MUXPOS_AIN7_gc);
+    flex_results[2] = ExtADC_read(EXTADC_MIDDLE_FLEX_CH);
+    flex_results[3] = ExtADC_read(EXTADC_RING_FLEX_CH);
+    flex_results[4] = ExtADC_read(EXTADC_PINKY_FLEX_CH);
 }
 
 // Flex bend as per-mille of range (0 = straight, 1000 = fully bent)
@@ -78,14 +74,14 @@ uint16_t FlexGetBend(uint8_t sensor){
 
     uint16_t value = flex_results[sensor];
 
-    if (value >= FLEX_STRAIGHT_RAW)
+    if (value <= FLEX_STRAIGHT_RAW)
         return 0;
 
-    if (value <= FLEX_BENT_RAW)
+    if (value >= FLEX_BENT_RAW)
         return 1000;
 
     // Map the ADC value to bend (0-1000)
-    uint16_t bend = (uint32_t)(FLEX_STRAIGHT_RAW - value) * 1000 / (FLEX_STRAIGHT_RAW - FLEX_BENT_RAW);
+    uint16_t bend = (uint32_t)(value - FLEX_STRAIGHT_RAW) * 1000 / (FLEX_BENT_RAW - FLEX_STRAIGHT_RAW);
 
     return bend;
 }

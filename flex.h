@@ -9,18 +9,14 @@ extern "C" {
 
 
 #define FLEX_PORT PORTD
-#define THUMB_FLEX PIN1_bm
 #define INDEX_FLEX PIN7_bm
-#define MIDDLE_FLEX PIN3_bm
-#define RING_FLEX PIN4_bm
-#define PINKY_FLEX PIN5_bm
 
 #define FLEX_COUNT 5
 #define FLEX_ADC_MAX 4095
 
 // Calibrate Flex Sensors
-#define FLEX_STRAIGHT_RAW 2000
-#define FLEX_BENT_RAW 100
+#define FLEX_STRAIGHT_RAW 0
+#define FLEX_BENT_RAW 3863
 
 
 // Init Params: VDD as reference, 12-bit resolution, Prescaler 16

@@ -1,33 +1,31 @@
 #include <avr/io.h>
 #include <stdint.h>
 #include "fingertip.h"
+#include "extadc.h"
 
 // Temporary
 #define FINGER_CONTACT_THRESHOLD 500
-static const uint16_t finger_on[2] = {520, 320};
-static const uint16_t finger_off[2] = {500, 300};
+static const uint16_t finger_on[5] = {520, 320, 500, 500, 500};
+static const uint16_t finger_off[5] = {500, 300, 450, 450, 450};
 
 // ADC channels
 static const uint8_t finger_channels[5] = {
     ADC_MUXPOS_AIN1_gc,
     ADC_MUXPOS_AIN2_gc,
-    ADC_MUXPOS_AIN3_gc,
-    ADC_MUXPOS_AIN4_gc,
-    ADC_MUXPOS_AIN5_gc
+    EXTADC_MIDDLE_CH,
+    EXTADC_RING_CH,
+    EXTADC_PINKY_CH
 };
 
 static uint16_t finger_values[5];
 static uint8_t finger_contacts[5];
 
 void Fingertip_init(void) {
-    // PD1, PD2, PD3, PD4, PD5 are inputs.
-    PORTD.DIRCLR = PIN1_bm | PIN2_bm | PIN3_bm | PIN4_bm | PIN5_bm;
+    // PD1 and PD2 are internal ADC inputs.
+    PORTD.DIRCLR = PIN1_bm | PIN2_bm;
 
     PORTD.PIN1CTRL = PORT_ISC_INPUT_DISABLE_gc;
     PORTD.PIN2CTRL = PORT_ISC_INPUT_DISABLE_gc;
-    PORTD.PIN3CTRL = PORT_ISC_INPUT_DISABLE_gc;
-    PORTD.PIN4CTRL = PORT_ISC_INPUT_DISABLE_gc;
-    PORTD.PIN5CTRL = PORT_ISC_INPUT_DISABLE_gc;
 
     // ADC reference
     VREF.ADC0REF = VREF_REFSEL_VDD_gc;
@@ -41,6 +39,8 @@ void Fingertip_init(void) {
 
 
 uint16_t Fingertip_read(uint8_t finger) {
+    if (finger >= 5) return 0;
+    if (finger >= 2) return ExtADC_read(finger_channels[finger]);
     ADC0.MUXPOS = finger_channels[finger];
     ADC0.INTFLAGS = ADC_RESRDY_bm;
     ADC0.COMMAND = ADC_STCONV_bm;
@@ -69,10 +69,10 @@ uint8_t Fingertip_isContact(uint8_t finger) {
     return finger_contacts[finger];
 }
 
-// Active session: only the two connected FSRs, with hysteresis.
+// Active session: all five FSRs, with hysteresis.
 void Fingertip_updateActive(void) {
-    for (uint8_t i = 0; i < 2; i++) {
-        Fingertip_read(i); // Discard first conversion after channel change.
+    for (uint8_t i = 0; i < 5; i++) {
+        if (i < 2) Fingertip_read(i); // Discard first conversion after channel change.
         finger_values[i] = Fingertip_read(i);
         finger_contacts[i] = finger_contacts[i] ?
             finger_values[i] > finger_off[i] : finger_values[i] >= finger_on[i];

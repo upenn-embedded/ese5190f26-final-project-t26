@@ -1,20 +1,14 @@
 #ifndef EXTADC_H
 #define EXTADC_H
-
 #include <stdint.h>
-
-// PA4 = MOSI -> DIN
-// PA5 = MISO <- DOUT
-// PA6 = SCK  -> CLK
-// PB3 = CS   -> CS/SHDN
+// PA4 MOSI, PA5 MISO, PA6 SCK, PB3 CS
+#define EXTADC_THUMB_FLEX_CH 0
+#define EXTADC_MIDDLE_FLEX_CH 1
+#define EXTADC_RING_FLEX_CH 2
+#define EXTADC_PINKY_FLEX_CH 3
 #define EXTADC_MIDDLE_CH 4
-#define EXTADC_RING_CH   5
-#define EXTADC_PINKY_CH  6
-
-// Call AFTER lcd_init() (lcd_init() sets up SPI0).
+#define EXTADC_RING_CH 5
+#define EXTADC_PINKY_CH 6
 void ExtADC_init(void);
-
-// Result is scaled to 0-4092 so thresholds are on the same scale as the AVR's 12-bit ADC.
 uint16_t ExtADC_read(uint8_t channel);
-
 #endif
