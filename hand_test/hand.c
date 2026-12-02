@@ -2,10 +2,6 @@
 #include "hand.h"
 #include "LCD_GFX.h"
 
-// All coordinates below are relative to the top-left corner of the drawing
-// (0..HAND_WIDTH-1, 0..HAND_HEIGHT-1). Shapes are filled with horizontal
-// spans drawn by LCD_drawBlock, which is much faster than single pixels.
-
 static uint8_t ox, oy;   // screen position of the drawing
 
 // One horizontal line from x0 to x1 at row y.
@@ -37,8 +33,6 @@ static void fillCircle(uint8_t cx, uint8_t cy, uint8_t r, uint16_t color)
         span(cx - dx, cx + dx, cy + dy, color);
     }
 }
-
-// ---------------- HAND GEOMETRY ----------------
 
 // Fingers (index, middle, ring, pinky) from left to right.
 #define FINGER_W      9
