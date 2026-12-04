@@ -1,13 +1,3 @@
-
-/**************************************************************************//**
-* @file        ST7735.c
-* @ingroup     ST7735
-* @brief       Basic display driver for Adafruit 358 1.8" TFT LCD with ST7735R chip
-*
-* @details     Basic display driver for Adafruit 358 1.8" TFT LCD with ST7735R chip
-*              Updated for AVR128DB48
-*****************************************************************************/
-
 #ifndef F_CPU
 #define F_CPU 4000000UL
 #endif
@@ -16,10 +6,6 @@
 #include <util/delay.h>
 #include <avr/pgmspace.h>
 #include "ST7735.h"
-
-/******************************************************************************
-* Local Functions
-******************************************************************************/
 
 /**************************************************************************//**
 * @fn          static void lcd_pin_init(void)
@@ -70,11 +56,6 @@ static void SPI_Controller_Init(void)
                  SPI_PRESC_DIV4_gc |
                  SPI_ENABLE_bm;
 }
-
-
-/******************************************************************************
-* Global Functions
-******************************************************************************/
 
 /**************************************************************************//**
 * @fn          void Delay_ms(unsigned int n)

@@ -2,7 +2,6 @@
 #include <avr/io.h>
 #include "palm.h"
 
-// Temporary  - NEED TO ADJUST AFTER TESTS
 #define PALM_THRESHOLD 500
 #define PALM_OFF 450
 static uint16_t palm_value;
@@ -10,7 +9,7 @@ static uint8_t palm_contact;
 
 void Palm_init(void)
 {
-    // PD0 as input - CAN CHANGE
+    // PD0 as input 
     PORTD.DIRCLR = PIN0_bm;
     PORTD.PIN0CTRL = PORT_ISC_INPUT_DISABLE_gc;
     palm_contact = 0;
@@ -18,7 +17,7 @@ void Palm_init(void)
 
 uint16_t Palm_read(void)
 {
-    // Select PD0 (AIN0) - CAN CHANGE
+  
     ADC0.MUXPOS = ADC_MUXPOS_AIN0_gc;
 
     ADC0.INTFLAGS = ADC_RESRDY_bm;
@@ -31,7 +30,7 @@ uint16_t Palm_read(void)
 }
 void Palm_update(void)
 {
-    Palm_read(); // Discard first conversion after channel change.
+    Palm_read(); 
     palm_value = Palm_read();
     palm_contact = palm_contact ? palm_value > PALM_OFF : palm_value >= PALM_THRESHOLD;
 }

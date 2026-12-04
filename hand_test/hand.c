@@ -4,7 +4,6 @@
 
 static uint8_t ox, oy;   // screen position of the drawing
 
-// One horizontal line from x0 to x1 at row y.
 static void span(uint8_t x0, uint8_t x1, uint8_t y, uint16_t color)
 {
     LCD_drawBlock(ox + x0, oy + y, ox + x1, oy + y, color);
@@ -22,11 +21,9 @@ static void fillCircle(uint8_t cx, uint8_t cy, uint8_t r, uint16_t color)
 
     for (int16_t dy = -(int16_t)r; dy <= (int16_t)r; dy++)
     {
-        // Widest dx that is still inside the circle on this row.
         while (dx > 0 && dx * dx + dy * dy > (int16_t)r * r)
             dx--;
 
-        // dx shrinks going down past the middle; grow it back on the way up.
         while ((dx + 1) * (dx + 1) + dy * dy <= (int16_t)r * r)
             dx++;
 
@@ -46,7 +43,6 @@ static const uint8_t finger_flag[4] = {
     HAND_INDEX, HAND_MIDDLE, HAND_RING, HAND_PINKY
 };
 
-// Thumb: thick diagonal from the tip down to the palm.
 #define THUMB_TIP_X   7
 #define THUMB_TIP_Y   48
 #define THUMB_BASE_X  31
@@ -74,17 +70,14 @@ static void drawFinger(uint8_t i, uint16_t tipColor)
     uint8_t top = finger_top[i];
     uint8_t cx = x + FINGER_R;
 
-    // Finger body
     fillRect(x, top + FINGER_R, x + FINGER_W - 1, FINGER_BOTTOM, HAND_SKIN);
 
-    // Fingertip: rounded cap plus the top part of the finger
     fillCircle(cx, top + FINGER_R, FINGER_R, tipColor);
     fillRect(x, top + FINGER_R, x + FINGER_W - 1, top + TIP_LEN - 1, tipColor);
 }
 
 static void drawThumb(uint16_t tipColor)
 {
-    // Body: one span per row, centred on the line from tip to base.
     for (uint8_t y = THUMB_TIP_Y; y <= THUMB_BASE_Y; y++)
     {
         uint8_t xc = THUMB_TIP_X +
@@ -94,22 +87,18 @@ static void drawThumb(uint16_t tipColor)
         span(xc - THUMB_HALF_W, xc + THUMB_HALF_W, y, HAND_SKIN);
     }
 
-    // Rounded tip
     fillCircle(THUMB_TIP_X, THUMB_TIP_Y, THUMB_TIP_R, tipColor);
 }
 
 static void drawPalm(uint16_t sensorColor)
 {
-    // Straight part
     fillRect(PALM_X0, PALM_Y0, PALM_X1, PALM_Y1, HAND_SKIN);
 
-    // Rounded bottom corners
     fillCircle(PALM_X0 + PALM_CORNER_R, PALM_Y1, PALM_CORNER_R, HAND_SKIN);
     fillCircle(PALM_X1 - PALM_CORNER_R, PALM_Y1, PALM_CORNER_R, HAND_SKIN);
     fillRect(PALM_X0 + PALM_CORNER_R, PALM_Y1,
              PALM_X1 - PALM_CORNER_R, PALM_Y1 + PALM_CORNER_R, HAND_SKIN);
 
-    // Palm sensor area (only drawn when highlighted)
     if (sensorColor != HAND_SKIN)
         fillCircle(PALM_SENSOR_X, PALM_SENSOR_Y, PALM_SENSOR_R, sensorColor);
 }
@@ -119,7 +108,6 @@ void Hand_draw(uint8_t x, uint8_t y, uint8_t contacts)
     ox = x;
     oy = y;
 
-    // Thumb first so the palm covers its base.
     drawThumb((contacts & HAND_THUMB) ? HAND_CONTACT : HAND_SKIN);
 
     drawPalm((contacts & HAND_PALM) ? HAND_CONTACT : HAND_SKIN);

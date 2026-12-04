@@ -29,20 +29,16 @@ static const uint8_t handFlag[5] = {HAND_INDEX,HAND_THUMB,HAND_MIDDLE,HAND_RING,
 #define SAMPLE_TIME 10
 #define COUNTDOWN_X 77
 
-// Preliminary session thresholds (adjust after sensor testing)
 #define FLEX_BEND 2000
 #define CATCH_MS 600
 #define MOTION_DEG 3
 #define RELEASE_MS 50
 
-// CONTACT LEDs (active high: pin -> resistor -> LED -> GND)
-// PORTE is used because it isn't shared with anything else here and,
-// unlike PORTC, it runs from the normal VDD (not VDDIO2).
+
 #define LED_PORT      PORTE
 #define LED_INDEX_bm  PIN0_bm   // PE0 = index finger LED
 #define LED_HOLD_MS   3000      // keep LEDs on after a result is shown
 
-// WAIT FUNCTION
 
 void wait_ms(uint16_t duration)
 {
@@ -117,7 +113,6 @@ static void LED_write(uint8_t pin_bm, uint8_t on)
         LED_PORT.OUTCLR = pin_bm;
 }
 
-// Store LCD text, position, color, and drawing progress.
 #define LCD_GROUP_COUNT 8
 #define LCD_CHARS_PER_LOOP 5
 static struct {
@@ -126,7 +121,6 @@ static struct {
     uint16_t color;
 } lcdGroup[LCD_GROUP_COUNT];
 
-// Prepare a line of text for drawing on the LCD.
 static void queueLine(uint8_t line, uint8_t y, const char *text, uint16_t color)
 {
     strncpy(lcdGroup[line].text, text, sizeof(lcdGroup[line].text)-1);
@@ -136,12 +130,11 @@ static void queueLine(uint8_t line, uint8_t y, const char *text, uint16_t color)
     lcdGroup[line].y = y;
     lcdGroup[line].color = color;
 }
-// Check whether the line has characters left to draw.
 static uint8_t lcdPending(uint8_t line)
 {
     return lcdGroup[line].pos < lcdGroup[line].len;
 }
-// Draw up to five characters per loop to avoid blocking sensor updates.
+// Draw up to five characters per loop to avoid blocking
 static void charLCD(void)
 {
     for (uint8_t j = 0; j < LCD_GROUP_COUNT; j++) {
@@ -166,17 +159,11 @@ int main(void)
     ExtADC_init();
     LED_init();
 
-    // VALIDATION GPIO outputs
-    PORTB.OUTCLR = PIN4_bm | PIN5_bm;
-    PORTB.DIRSET = PIN4_bm | PIN5_bm;
-
     while (1)
     {
-    // FSR variables
     uint16_t holdTime = 0;
     uint8_t lastCountdown = 0;
 
-    // IMU variables
     int xAngle = 0;
     int yAngle = 0;
     int gzRaw = 0;
@@ -188,23 +175,19 @@ int main(void)
 
     int fifoResult;
 
-    // Calibration sums
     int32_t xSum = 0;
     int32_t ySum = 0;
 
     uint32_t orientationSamples = 0;
 
-    // Global orientation at the end of calibration
     int xGlobal = 0;
     int yGlobal = 0;
     int zGlobal = 0;
 
-    // Zero reference
     int xReference = 0;
     int yReference = 0;
     int zReference = 0;
 
-    // Timing
     unsigned long currentTime;
     unsigned long calibrationStart;
     unsigned long previousSampleTime;
@@ -214,7 +197,6 @@ int main(void)
 
     char buffer[32];
 
-    // INITIALIZE FSRs AND LCD ONLY
     if (firstSession)
     {
     LCD_setScreen(BLACK);
@@ -235,7 +217,6 @@ int main(void)
     }
     uint8_t countdownY = firstSession ? 90 : 115;
     firstSession = 0;
-    // WAIT FOR POINTER FSR
     while (1)
     {
         Fingertip_update();
@@ -294,13 +275,11 @@ int main(void)
         }
     }
 
-    // CALIBRATE GYROSCOPE BIAS
     LCD_setScreen(BLACK);
 
     LCD_drawString(15, 30, "KEEP STILL", CYAN, BLACK);
     LCD_drawString(10, 55, "GYRO CALIBRATION", WHITE, BLACK);
 
-    // Collect 104 stationary gyroscope samples.
     if (!IMU_calibrateGyroZ(&gyroBiasRaw))
     {
         LCD_setScreen(BLACK);
@@ -318,10 +297,8 @@ int main(void)
     LCD_drawString(35, 40, "POSITION NOW", BLUE, BLACK);
     LCD_drawString(15, 65, "HOLD POSITION", YELLOW, BLACK);
 
-    // Initialize timer for 5-second calibration.
     Timer_init();
 
-    // Discard any old FIFO samples before starting.
     do
     {
         fifoResult = IMU_readGyroFIFO(&gzRaw);
@@ -338,7 +315,6 @@ int main(void)
         }
     }
 
-    // Start Z rotation at zero.
     yaw = 0.0f;
 
     calibrationStart = Timer_getMilliseconds();
@@ -358,7 +334,6 @@ int main(void)
             break;
         }
 
-        // Display countdown: 5, 4, 3, 2, 1.
         uint8_t remaining = 5 - (elapsedTime / 1000);
 
         if (remaining != lastCalibrationCountdown)
@@ -367,18 +342,15 @@ int main(void)
             lastCalibrationCountdown = remaining;
         }
 
-        // Drain every available gyroscope FIFO sample.
         do
         {
             fifoResult = IMU_readGyroFIFO(&gzRaw);
 
             if (fifoResult == 1)
             {
-                // Subtract stationary gyroscope bias.
                 zRate =
                     ((float)gzRaw - gyroBiasRaw) * 0.00875f;
 
-                // Integrate one sensor sample.
                 yaw += zRate / 104.0f;
             }
 
@@ -394,7 +366,6 @@ int main(void)
             }
         }
 
-        // Collect X and Y orientation samples every 10 ms.
         currentTime = Timer_getMilliseconds();
 
         if ((unsigned long)(currentTime - previousSampleTime) >= 10)
@@ -422,11 +393,9 @@ int main(void)
         }
     }
 
-    // Average global X and Y during the 5 seconds.
     xGlobal = (int)(xSum / (int32_t)orientationSamples);
     yGlobal = (int)(ySum / (int32_t)orientationSamples);
 
-    // Global Z is accumulated relative rotation during calibration.
     zGlobal = (int)yaw;
 
     // SAVE ZERO REFERENCE
@@ -434,7 +403,6 @@ int main(void)
     yReference = yGlobal;
     zReference = zGlobal;
 
-    // DISPLAY CALIBRATION RESULTS
     LCD_setScreen(BLACK);
 
     LCD_drawString(5, 5, "GLOBAL XYZ", CYAN, BLACK);
@@ -461,7 +429,6 @@ int main(void)
 
     wait_ms(1000);
 
-    // Configure additional sensors after calibration.
     uint8_t oldSample = ADC0.SAMPCTRL;
     Palm_init();
     FlexInit();
@@ -513,7 +480,6 @@ int main(void)
         {
             uint8_t contact = Fingertip_isContact(i);
             if (contact) contactMask |= handFlag[i];
-            // Time pressure only; remember flex during each pressure hold.
             if (contact && !pressurePrev[i]) {
                 fingerStart[i] = currentTime;
                 flexSeen[i] = 0;
@@ -544,7 +510,6 @@ int main(void)
             queueLine(0, 5, "READY!         ", GREEN);
         }
 
-        // End session: pointer and thumb held for 3 seconds.
         if (armed && p && t)
         {
             if (!stopping) { stopping = 1; stopStart = currentTime; }
@@ -601,7 +566,6 @@ int main(void)
                         active = releasing = 0;
                         snprintf(buffer, sizeof(buffer), "ATTEMPTS:%5u", (unsigned)(caught+dropped));
                         queueLine(1, 20, buffer, WHITE);
-                        // Preserve teammate's original hand renderer.
                         Hand_draw(HAND_X, HAND_Y, usedMask);
                         resultPending = 1;
                     }
@@ -615,8 +579,7 @@ int main(void)
             ledHold = 0;
         }
 
-        // Continue IMU orientation without blocking catch detection
-        // when a transaction returns an error.
+ 
         for (uint8_t n = 0; n < 16; n++)
         {
             fifoResult = IMU_readGyroFIFO(&gzRaw);
@@ -634,7 +597,7 @@ int main(void)
             while (rz > 180.0f) rz -= 360.0f;
             while (rz < -180.0f) rz += 360.0f;
             dz = (int)rz;
-            PORTB.OUTTGL = PIN4_bm; // Successful orientation update
+            PORTB.OUTTGL = PIN4_bm; 
             if (active && (contactMask & (HAND_INDEX | HAND_THUMB | HAND_MIDDLE | HAND_RING | HAND_PINKY)))
             {
                 if (dx - startX >= MOTION_DEG || startX - dx >= MOTION_DEG ||
@@ -645,7 +608,6 @@ int main(void)
             }
         }
 
-        // Update one LCD line at a time. No clearing on catch/drop.
         if (!resultPending && !lcdPending(4) && !lcdPending(5) &&
             !lcdPending(6) && !lcdPending(7) &&
             currentTime - lastDisplay >= 50)
@@ -681,7 +643,6 @@ int main(void)
     }
     PORTB.OUTCLR = PIN5_bm;
 
-    // The unfinished attempt used to end the session is not counted.
     ADC0.SAMPCTRL = oldSample;
     LED_write(LED_INDEX_bm, 0);
     LCD_setScreen(BLACK);
@@ -694,7 +655,6 @@ int main(void)
     LCD_drawString(5, 65, buffer, RED, BLACK);
     LCD_drawString(5, 90, "PRESS POINTER 3 SEC", YELLOW, BLACK);
     LCD_drawString(5, 105, "FOR NEW SESSION", YELLOW, BLACK);
-    // Release the stop gesture before accepting a new start.
     do { _delay_ms(10); }
     while (!Fingertip_isReleased(POINTER_FINGER) ||
            !Fingertip_isReleased(THUMB_FINGER));

@@ -6,12 +6,10 @@
 
 static uint16_t flex_results[FLEX_COUNT];
 
-
-// Init Params: VDD as reference, 12-bit resolution, Prescaler 16
 void FlexAdcInit(void){
 
     VREF.ADC0REF  = VREF_REFSEL_VDD_gc;
-    ADC0.CTRLC    = ADC_PRESC_DIV16_gc; // 4 MHz / 16 = 250 kHz (max CLK_ADC is 2 MHz)
+    ADC0.CTRLC    = ADC_PRESC_DIV16_gc; 
     ADC0.SAMPCTRL = 10;
     ADC0.CTRLA    = ADC_RESSEL_12BIT_gc | ADC_ENABLE_bm;
 }
@@ -20,34 +18,27 @@ void FlexAdcInit(void){
 // Set up the input pins and ADC.
 void FlexInit(void){
 
-    // Set the direction of pins to input
     FLEX_PORT.DIRCLR = INDEX_FLEX;
 
-    // Disable digital input buffer for flex sensor
     FLEX_PORT.PIN7CTRL = PORT_ISC_INPUT_DISABLE_gc;
-    // ADC already initialized by Fingertip_init().
     ADC0.SAMPCTRL = 10;
 }
 
 
-// Read 1 Value [0, 4095].
 uint16_t FlexRead(uint8_t sensor){
 
     ADC0.MUXPOS  = sensor;
 
-    // Throw away 1st conv
     uint16_t result = 0;
     for (uint8_t i = 0; i < 2; i++) {
         ADC0.INTFLAGS = ADC_RESRDY_bm;
         ADC0.COMMAND = ADC_STCONV_bm;
-        // Wait for conversion to complete
-        while ( !(ADC0.INTFLAGS & ADC_RESRDY_bm) );  // wait
+        while ( !(ADC0.INTFLAGS & ADC_RESRDY_bm) );  
         result = ADC0.RES;
     }
     return result;
 }
 
-// Last raw ADC value [0, 4095] from FlexUpdateAll
 uint16_t FlexGetRaw(uint8_t sensor){
 
     if (sensor >= FLEX_COUNT)
@@ -56,7 +47,6 @@ uint16_t FlexGetRaw(uint8_t sensor){
     return flex_results[sensor];
 }
 
-// Read every sensor and store the results
 void FlexUpdateAll(void){
 
     flex_results[0] = ExtADC_read(EXTADC_THUMB_FLEX_CH);
@@ -66,7 +56,7 @@ void FlexUpdateAll(void){
     flex_results[4] = ExtADC_read(EXTADC_PINKY_FLEX_CH);
 }
 
-// Flex bend as per-mille of range (0 = straight, 1000 = fully bent)
+// (0 = straight, 1000 = fully bent)
 uint16_t FlexGetBend(uint8_t sensor){
 
     if (sensor >= FLEX_COUNT)
@@ -80,7 +70,6 @@ uint16_t FlexGetBend(uint8_t sensor){
     if (value >= FLEX_BENT_RAW)
         return 1000;
 
-    // Map the ADC value to bend (0-1000)
     uint16_t bend = (uint32_t)(value - FLEX_STRAIGHT_RAW) * 1000 / (FLEX_BENT_RAW - FLEX_STRAIGHT_RAW);
 
     return bend;

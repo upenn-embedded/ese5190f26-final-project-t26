@@ -1,13 +1,3 @@
-
-/**************************************************************************//**
-* @file        ST7735.h
-* @ingroup     ST7735
-* @brief       Basic display driver for Adafruit 358 1.8" TFT LCD with ST7735R chip
-*
-* @details     Basic display driver for Adafruit 358 1.8" TFT LCD with ST7735R chip
-*              Updated for AVR128DB48
-*****************************************************************************/
-
 #include <avr/io.h>
 
 #ifndef ST7735_H_

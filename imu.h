@@ -15,8 +15,7 @@ int IMU_getAngles(int *xAngle, int *yAngle, float *zRate);
 // -1 = I2C read error
 int IMU_readGyroFIFO(int *gzRaw);
 
-// Collects 104 stationary samples to calculate Z-axis bias.
-// Keep the sensor completely still during calibration.
+
 int IMU_calibrateGyroZ(float *biasRaw);
 
 #endif

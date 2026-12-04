@@ -44,25 +44,6 @@ void LCD_drawPixel(uint8_t x, uint8_t y, uint16_t color) {
 * @note
 *****************************************************************************/
 
-/*
-void LCD_drawChar(uint8_t x, uint8_t y, uint16_t character, uint16_t fColor, uint16_t bColor){
-	uint16_t row = character - 0x20;		//Determine row of ASCII table starting at space
-	int i, j;
-	if ((LCD_WIDTH-x>7)&&(LCD_HEIGHT-y>7)){
-		for(i=0;i<5;i++){
-			uint8_t pixels = ASCII[row][i]; //Go through the list of pixels
-			for(j=0;j<8;j++){
-				if (((pixels >> j) & 1) == 1){
-					LCD_drawPixel(x+i,y+j,fColor);
-				}
-				else {
-					LCD_drawPixel(x+i,y+j,bColor);
-				}
-			}
-		}
-	}
-}
-*/
 
 void LCD_drawChar(uint8_t x, uint8_t y, uint16_t character,
                   uint16_t fColor, uint16_t bColor)

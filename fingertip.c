@@ -3,7 +3,6 @@
 #include "fingertip.h"
 #include "extadc.h"
 
-// Temporary
 #define FINGER_CONTACT_THRESHOLD 500
 static const uint16_t finger_on[5] = {520, 320, 500, 500, 500};
 static const uint16_t finger_off[5] = {500, 300, 450, 450, 450};
@@ -33,7 +32,6 @@ void Fingertip_init(void) {
     // prescaler
     ADC0.CTRLC = ADC_PRESC_DIV16_gc;
 
-    // Enable ADC. 12-bit resolution.
     ADC0.CTRLA = ADC_ENABLE_bm | ADC_RESSEL_12BIT_gc;
 }
 
@@ -69,10 +67,9 @@ uint8_t Fingertip_isContact(uint8_t finger) {
     return finger_contacts[finger];
 }
 
-// Active session: all five FSRs, with hysteresis.
 void Fingertip_updateActive(void) {
     for (uint8_t i = 0; i < 5; i++) {
-        if (i < 2) Fingertip_read(i); // Discard first conversion after channel change.
+        if (i < 2) Fingertip_read(i); 
         finger_values[i] = Fingertip_read(i);
         finger_contacts[i] = finger_contacts[i] ?
             finger_values[i] > finger_off[i] : finger_values[i] >= finger_on[i];
