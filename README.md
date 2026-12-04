@@ -28,16 +28,31 @@ If you’ve never made a GitHub pages website before, you can follow this webpag
 
 #### 3.1 Software Requirements Specification (SRS) Results
 
-| ID     | Description                                                                                               | Validation Outcome                                                                          |
-| ------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| SRS-01 | The IMU 3-axis acceleration will be measured with 16-bit depth every 100 milliseconds +/-10 milliseconds. | Confirmed, logged output from the MCU is saved to "validation" folder in GitHub repository. |
+#### **3.1 Software Requirements Specification (SRS) Results**
 
-#### 3.2 Hardware Requirements Specification (HRS) Results
+| ID     | Description                                                                                                                                                                                                                                                                                                                                                                                           | Validation Outcome                                                                                                                                                                            |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SRS-01 | The system shall measure the FSR readings from each of the five instrumented fingers and the palm at least every 100 milliseconds.                                                                                                                                                                                                                                                                    | Validated, oscilloscope measurements showed sampling intervals of 58.27–65.87 ms during idle operation and 19.38–24.72 ms during active operation.                                            |
+| SRS-02 | The system shall independently detect contact with the football at each of the five instrumented fingers and the palm using predefined FSR thresholds.                                                                                                                                                                                                                                                | Validated, ADC readings and contact flags were monitored through the debugger while applying and removing pressure.                                                                           |
+| SRS-03 | Upon classifying a catching attempt as a catch, the system shall illuminate the green LED on the thumb within 100 milliseconds and keep it illuminated for three seconds. The LED shall remain off for unsuccessful catching attempts.                                                                                                                                                                | Validated through functional testing. Oscilloscope measurements verified a three-second illumination duration, and the final software activates the LED upon successful catch classification. |
+| SRS-04 | The system shall measure the orientation of the hand using an IMU at least every 100 milliseconds.                                                                                                                                                                                                                                                                                                    | Validated, oscilloscope measurements showed orientation update intervals of 55.89–68.27 ms during idle operation and 18.38–25.71 ms during active operation.                                  |
+| SRS-05 | Upon detecting a catching attempt, the system shall record which fingers and whether the palm made contact with the football.                                                                                                                                                                                                                                                                         | Validated, individual finger and palm contact locations were recorded and highlighted in green on the LCD hand graphic.                                                                       |
+| SRS-06 | Upon classifying a catching attempt, the system shall display the catch/drop result, total number of attempts, palm contact information, and a graphical representation of individual finger contact on the wrist-mounted LCD within 500 milliseconds.                                                                                                                                                | Confirmed through functional testing. Preliminary oscilloscope measurements showed an LCD response time of 312.58 ms.                                                                         |
+| SRS-07 | The system shall classify an attempt as a catch when at least two instrumented fingers maintain simultaneous contact for at least 600 milliseconds, finger bending is detected, and the hand moves at least 3 degrees along any axis during the attempt. If these conditions are not satisfied, the attempt shall be classified as a drop. Palm contact shall not be required for a successful catch. | Validated, catch and drop conditions were tested.            |
+| SRS-08 | The system shall start a training session when force is applied to the index FSR for three seconds and stop the session when force is applied to both the index and thumb FSRs for three seconds. Upon ending the session, the system shall display the total number of attempts, catches, and drops.                                                                                                 | Validated, both three-second session controls were tested, and the LCD successfully displayed the final session summary.                                                              |
 
-| ID     | Description                                                                                                                        | Validation Outcome                                                                                                      |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| HRS-01 | A distance sensor shall be used for obstacle detection. The sensor shall detect obstacles at a maximum distance of at least 10 cm. | Confirmed, sensed obstacles up to 15cm. Video in "validation" folder, shows tape measure and logged output to terminal. |
-|        |                                                                                                                                    |                                                                                                                         |
+#### **3.2 Hardware Requirements Specification (HRS) Results**
+
+| ID     | Description                                                                                                                                                                             | Validation Outcome                                                                                                                                                |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| HRS-01 | The system shall include an LED on the thumb to indicate a successful catch and an LCD display to provide visual feedback to the user (catching results and individual finger contact). | Validated, the LED indicated successful catches, and the LCD displayed catching results and individual contact locations.                                         |
+| HRS-02 | The system shall include force-sensitive resistors (FSRs) positioned on all five fingers and the palm to detect contact between the football and the glove.                             | Validated, FSR functionality was verified by monitoring ADC readings with and without applied pressure.                                                           |
+| HRS-03 | The system shall include a microcontroller that acquires and processes sensor data on the glove.                                                                                        | Validated, the AVR128DB48 successfully acquired and processed sensor data and controlled the LED and LCD outputs.                                                 |
+| HRS-04 | The sensors, wiring, and wrist-mounted electronics shall be securely attached while allowing the wearer to open and close their hand and perform a catching motion.                     | Not validated,                               |
+| HRS-05 | The system shall include flex sensors positioned along all five fingers to measure finger bending during a catching attempt.                                                            | Validated, flex sensors detected finger bending using calibrated straight and bent reference values of 0 and 3863, respectively, and a bending threshold of 2000. |
+| HRS-06 | The system shall include an IMU to measure hand orientation during catching attempts.                                                                                                   | Validated, X, Y, and Z orientation readings were verified through the serial monitor and displayed on the LCD.                                                    |
+
+
 ### 4. Conclusion
 
 ### Final Project Proposal
@@ -59,57 +74,18 @@ Our project focuses specifically on the hand mechanics involved in catching, rat
 ### 4. Design Sketches
 ![Design Sketch](design_sketch.png)
 
-### 5. Software Requirements Specification (SRS)
-
-| ID     | Description                                                                                                                                                                                                              |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| SRS-01 | The system shall measure the FSR readings from each of the five instrumented fingers and the palm at least every 100 milliseconds.                                                                                                               |
-| SRS-02 | The system shall independently detect contact with the football at each of the five instrumented fingers and the palm using predefined FSR thresholds.                                                                                                                                       |
-| SRS-03 | Upon classiying a catching attempt as a catch, the system shall illuminate the green LED on the thumb within 100 milliseconds and keep it illuminated for three seconds. The LED shall remain off for unsucessful catching attempts |
-| SRS-04 | The system shall measure the orientation of the hand using an IMU at least every 100 milliseconds.                                                                                |
-| SRS-05 | Upon detecting a catching attempt, the system shall record which fingers and whether the palm made contact with the football.                                                                          |
-| SRS-06 | Upon classifying a catching attempt, the system shall display the catch/drop result, total number of attempts, and palm contact information, and a graphical representation of indivudal finger contact on the wrist-mounted LCD within 500 milliseconds.                                                                               |
-| SRS-07 | The system shall classify an attempt as a catch when at least two instrumented fingers maintain simultaneous contact for at least 600 milliseconds, finger bending is detected, and the hand moves at least 3 degrees along any axis during the attempt. If these conditions are not satisfied, the attempt shall be classified as a drop. Palm contact shall not be required for a successful catch.                                                                              |
-| SRS-08 | The system shall start a training session when force is applied to the index FSR for three seconds and stop the session when force is applied to both the index and thumb FSRs for three seconds. Upon ending the session, the system shall display the total number of attempts, catches, and drops.                                                                             |
-
-### 6. Hardware Requirements Specification (HRS)
-
-**6.1 Definitions, Abbreviations**
-
-FSR - Force Sensitive Resistor
-MCU – Microcontroller Unit
-IMU – Inertial Measurement Unit
-
-**6.2 Functionality**
-
-| ID     | Description                                                                                                                        |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| HRS-01 | The system shall include and LED on the thumb to indicate a successful catch and an LCD display to provide visual feedback to the user (catching results and individual finger contact). |
-| HRS-02 | The system shall include force-sensitive resistors (FSRs) positioned on four fingers (index, middle, ring, thumb) and the palm to detect contact between the football and the glove.                                                           |
-| HRS-03 | The system shall include a microcontroller that acquires and processes sensor data on the glove.      |
-| HRS-04 | The sensors, wiring, and wrist-mounted electronics shall be securely attached while allowing the wearer to open and close their hand and perform a catching motion.                       |
-| HRS-05 | The system shall include flex sensors positioned along four fingers (index, middle, ring, thumb) to measure finger bending during a catching attempt.                      |
-| HRS-06 | The system shall include an IMU to measure hand orientation during catching attempts.                    |
-
-### 7. Bill of Materials (BOM)
-The glove will use an AVR128DB48 Curiosity Nano as the main microcontroller to acquire and process sensor data and control the system outputs. This board was chosen over the ATmega328PB as it has more pins. Four force sensitive resistors (FSR) will measure force at the thumb, index, middle, and ring fingers, while an additional FSR will measure force at the palm. Four flex sensors will measure finger bending, and an IMU will provide hand orientation measurements.
-
-For user feedback, five green LEDs will provide individual visual feedback for each instrumented finger. A wrist mounted LCD display will show catch information. The system will be powered by a USB power bank. All these components combined satisfy our hardware and software requirements.
-
-[Link to BOM](https://docs.google.com/spreadsheets/d/1_B6uWRneqBXu7FqnM_QbYX6_AaVamgAWyCMd1XTN4fg/edit?usp=sharing)
-
-### 8. Final Demo Goals
+### 5. Final Demo Goals
 For the final demonstration, the smart football receiver glove will be worn by one team member, with the glove on one hand and the microcontroller and supporting electronics secured near the wrist. Another team member will throw a football to the person wearing the glove so that we can demonstrate how the flex and pressure sensors respond during actual catching attempts. We will perform multiple trials, including successful catches and drops, as well as throws at different speeds. The sensor data will be processed by the microcontroller, and the LEDs and LCD display will provide feedback from each attempt.
 The main physical constraint for the demonstration will be space. We do not need enough room for long-distance passes, but we will need enough separation between the thrower and receiver to safely throw the football harder or softer and create different catching conditions. The sensors, wiring, and wrist-mounted electronics will also need to be securely attached so that they remain connected and do not interfere with the person’s ability to catch the football.
 
 
-### 9. Sprints and MVP Demo
+### 6. Sprints and MVP Demo
 
 ## Sprint Review #1 (Nov 6 → Nov 13)
 
 ### Last week's progress
 
-Tested one of our fingertip pressure sensors by having two team members apply different levels of force. We used the debugger to observe how the sensor readings changed as pressure was applied. This allowed us to begin testing SRS-01 and SRS-02, although we still need to test all four fingertip sensors and establish a threshold for detecting contact.
+Tested one of our fingertip pressure sensors by having two team members apply different levels of force. We used the debugger to observe how the sensor readings changed as pressure was applied. This allowed us to begin testing SRS-01 and SRS-02, although we still need to test all five fingertip sensors and establish a threshold for detecting contact.
 
 ![One fingertip ADC reading test](/testimages/5190_fingertip_1_test.png)
 The 0x0FD7 is the value that populated after we applied our full force to the sensor, the values below are empty because the code is meant to account for all five sensors. 
