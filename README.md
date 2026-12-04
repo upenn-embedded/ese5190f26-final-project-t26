@@ -69,7 +69,7 @@ Our project focuses specifically on the hand mechanics involved in catching, rat
 
 
 ### 3. System Block Diagram
-![System Block Diagram](5190_MVP_diagram.png)
+![System Block Diagram](5190_System_Block_Diagram.png)
 
 ### 4. Design Sketches
 ![Design Sketch](design_sketch.png)
