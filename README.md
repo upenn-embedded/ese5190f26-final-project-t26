@@ -23,6 +23,28 @@ If you’ve never made a GitHub pages website before, you can follow this webpag
 
 ### 2. Images
 
+<div style="display:flex; justify-content:center; align-items:center; gap:15px; flex-wrap:nowrap; margin-bottom:15px;">
+
+  <img src="finalimages/55801.jpg"
+       style="width:220px; height:280px; object-fit:cover; margin:0; float:none;">
+
+  <img src="finalimages/IMG_8983.jpeg"
+       style="width:260px; height:330px; object-fit:cover; margin:0; float:none;">
+
+  <img src="finalimages/IMG_8986.jpeg"
+       style="width:220px; height:280px; object-fit:cover; margin:0; float:none;">
+
+</div>
+
+<div style="display:flex; justify-content:center; align-items:center; gap:15px; flex-wrap:nowrap;">
+
+  <img src="finalimages/IMG_9007.jpeg"
+       style="width:220px; height:280px; object-fit:cover; margin:0; float:none;">
+
+  <img src="finalimages/IMG_9008.jpeg"
+       style="width:220px; height:280px; object-fit:cover; margin:0; float:none;">
+
+</div>
 
 ### 3. Results
 
