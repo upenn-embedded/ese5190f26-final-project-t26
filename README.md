@@ -16,10 +16,13 @@
 
 ## Final Report
 
-Don't forget to make the GitHub pages public website!
-If you’ve never made a GitHub pages website before, you can follow this webpage (though, substitute your final project repository for the GitHub username one in the quickstart guide):  [https://docs.github.com/en/pages/quickstart](https://docs.github.com/en/pages/quickstart)
-
 ### 1. Video
+
+<p align="center">
+  <a href="https://drive.google.com/file/d/1p7wnn10i-SFwKjY8xm6KgxZlqikh2o8m/view?usp=drive_link">
+    ▶ Watch the CatchIQ Final Project Demonstration
+  </a>
+</p>
 
 ### 2. Images
 
@@ -76,6 +79,16 @@ If you’ve never made a GitHub pages website before, you can follow this webpag
 
 
 ### 4. Conclusion
+
+The goal of CatchIQ was to turn a football catch into measurable data, and the final glove does that. It senses contact at all five fingertips and the palm, measures finger bending with five flex sensors, tracks hand orientation with an IMU, and classifies each attempt as a catch or drop. After every attempt, the wrist mounted LCD shows the result, the attempt count, and a hand graphic with each contacted area highlighted in green, while the index LED confirms successful catches.
+
+This project taught us how much of embedded design is about managing shared resources and timing. With 11 analog sensors, an LCD, an IMU, and an LED, we ran out of analog inputs on the AVR128DB48 and added an MCP3008 external ADC. Because it shares the SPI bus with the LCD, we learned to give each device its own chip-select line and keep the ADC deselected during LCD traffic. We also learned to use the IMU's built-in FIFO, which stores every gyroscope sample so our Z-rotation stays accurate even when the main loop is busy updating the display. We are proud that the full system runs together on a microcontroller we haven't used before in class.
+
+Our approach changed several times as we tested. We replaced the OLED with an LCD that had a larger screen, reduced the number of finger LEDs from five to a single index finger LED that signals a catch, and moved finger contact feedback to the LCD hand graphic. We shortened the session start and stop hold time from 5 seconds to 3 seconds. When we switched to new flex sensors, the readings increased instead of decreased when bent, so we recalibrated them and reversed the bend check.
+
+One obstacle we did not anticipate was an error where flashing the board would stall on "Erasing" or fail verification, and the IMU was sometimes not detected over I2C. After about three hours of troubleshooting, we found out that the issue was a simple wiring error, where we accidentally connected the AVR's 5V pin to the power rail instead of the 3.3V pin. This problem taught us to check power, grounding, and wiring before assuming the code was at fault. Tuning thresholds was also harder than expected, since each FSR and flex sensor reads differently depending on the sensor and how it sits on the glove, so every sensor needed its own thresholds with hysteresis. Another issue we faced was soldering wires to the perfboard. Unfortunately, the wires could not be securely soldered onto the board, and kept falling off. A potential solution would have been to solder header pins instead to insert the wires. Looking back, we would move the wiring to a perfboard earlier instead of relying on a breadboard for so long and plan the full pin map at the start, before discovering we needed an external ADC.
+
+If we had more time, the next steps would have been to move all the wiring to a perfboard, and also figure out a better way to mount all the components to the glove and wrist. One method recommended by the professor is to use two gloves, with the sensors in between.
 
 ### Final Project Proposal
 
@@ -252,17 +265,7 @@ To reduce the risk associated with catch/drop detection, we will conduct repeate
 
 ![Leds During Catch](mvpdemo/ledswithcontact.jpeg)
 
-### 4. Conclusion
 
-The goal of CatchIQ was to turn a football catch into measurable data, and the final glove does that. It senses contact at all five fingertips and the palm, measures finger bending with five flex sensors, tracks hand orientation with an IMU, and classifies each attempt as a catch or drop. After every attempt, the wrist mounted LCD shows the result, the attempt count, and a hand graphic with each contacted area highlighted in green, while the index LED confirms successful catches.
-
-This project taught us how much of embedded design is about managing shared resources and timing. With 11 analog sensors, an LCD, an IMU, and an LED, we ran out of analog inputs on the AVR128DB48 and added an MCP3008 external ADC. Because it shares the SPI bus with the LCD, we learned to give each device its own chip-select line and keep the ADC deselected during LCD traffic. We also learned to use the IMU's built-in FIFO, which stores every gyroscope sample so our Z-rotation stays accurate even when the main loop is busy updating the display. We are proud that the full system runs together on a microcontroller we haven't used before in class.
-
-Our approach changed several times as we tested. We replaced the OLED with an LCD that had a larger screen, reduced the number of finger LEDs from five to a single index finger LED that signals a catch, and moved finger contact feedback to the LCD hand graphic. We shortened the session start and stop hold time from 5 seconds to 3 seconds. When we switched to new flex sensors, the readings increased instead of decreased when bent, so we recalibrated them and reversed the bend check.
-
-One obstacle we did not anticipate was an error where flashing the board would stall on "Erasing" or fail verification, and the IMU was sometimes not detected over I2C. After about three hours of troubleshooting, we found out that the issue was a simple wiring error, where we accidentally connected the AVR's 5V pin to the power rail instead of the 3.3V pin. This problem taught us to check power, grounding, and wiring before assuming the code was at fault. Tuning thresholds was also harder than expected, since each FSR and flex sensor reads differently depending on the sensor and how it sits on the glove, so every sensor needed its own thresholds with hysteresis. Another issue we faced was soldering wires to the perfboard. Unfortunately, the wires could not be securely soldered onto the board, and kept falling off. A potential solution would have been to solder header pins instead to insert the wires. Looking back, we would move the wiring to a perfboard earlier instead of relying on a breadboard for so long and plan the full pin map at the start, before discovering we needed an external ADC.
-
-If we had more time, the next steps would have been to move all the wiring to a perfboard, and also figure out a better way to mount all the components to the glove and wrist. One method recommended by the professor is to use two gloves, with the sensors in between.
 
 ## References
 
