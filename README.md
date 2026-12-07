@@ -6,7 +6,7 @@
 
 | Team Member Name | Email Address                     |
 |------------------|-----------------------------------|
-| Demetrius Bosket | dbosket@engineering.com           |
+| Demetrius Bosket | dbosket@engineering.upenn.edu          |
 | Aliya Rose       | rose7@engineering.upenn.edu       |
 | Ryan Jermany     | rjermany@engineering.upenn.edu    |
 
