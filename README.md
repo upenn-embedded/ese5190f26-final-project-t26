@@ -26,18 +26,30 @@
 
 ### 2. Images
 
-<div style="display:flex; justify-content:center; align-items:center; gap:15px; flex-wrap:nowrap; margin-bottom:15px;">
+<table>
+  <tr>
+    <td align="center">
+      <img src="finalimages/55801.jpg" width="220">
+    </td>
+    <td align="center">
+      <img src="finalimages/IMG_8983.jpeg" width="260">
+    </td>
+    <td align="center">
+      <img src="finalimages/IMG_8986.jpeg" width="220">
+    </td>
+  </tr>
+</table>
 
-  <img src="finalimages/55801.jpg"
-       style="width:220px; height:280px; object-fit:cover; margin:0; float:none;">
-
-  <img src="finalimages/IMG_8983.jpeg"
-       style="width:260px; height:330px; object-fit:cover; margin:0; float:none;">
-
-  <img src="finalimages/IMG_8986.jpeg"
-       style="width:220px; height:280px; object-fit:cover; margin:0; float:none;">
-
-</div>
+<table>
+  <tr>
+    <td align="center">
+      <img src="finalimages/IMG_9007.jpeg" width="220">
+    </td>
+    <td align="center">
+      <img src="finalimages/IMG_9008.jpeg" width="220">
+    </td>
+  </tr>
+</table>
 
 <div style="display:flex; justify-content:center; align-items:center; gap:15px; flex-wrap:nowrap;">
 
