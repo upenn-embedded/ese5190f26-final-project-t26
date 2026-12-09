@@ -51,16 +51,6 @@
   </tr>
 </table>
 
-<div style="display:flex; justify-content:center; align-items:center; gap:15px; flex-wrap:nowrap;">
-
-  <img src="finalimages/IMG_9007.jpeg"
-       style="width:220px; height:280px; object-fit:cover; margin:0; float:none;">
-
-  <img src="finalimages/IMG_9008.jpeg"
-       style="width:220px; height:280px; object-fit:cover; margin:0; float:none;">
-
-</div>
-
 ### 3. Results
 
 #### 3.1 Software Requirements Specification (SRS) Results
